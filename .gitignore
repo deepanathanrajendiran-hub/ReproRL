@@ -1,0 +1,12 @@
+.DS_Store
+.venv/
+.sandbox_tmp/
+.pytest_cache/
+.env
+logs/
+checkpoints/
+repo_venvs/
+data/repos_cache/
+data/snapshots/
+__pycache__/
+*.pyc
