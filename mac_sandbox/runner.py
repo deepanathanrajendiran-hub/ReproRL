@@ -226,7 +226,7 @@ class DockerSandboxRunner:
             (test_dir / "test_repro.py").write_text(test_code, encoding="utf-8")
             _chmod_readable_tree(work_root)
 
-            pythonpath_parts = ["/workspace"]
+            pythonpath_parts = ["/workspace", "/workspace/src"]
             extra_mounts: list[str] = []
             venv_dir = self._resolve_venv_dir(repo_venv)
             if venv_dir is not None:
@@ -319,6 +319,121 @@ class DockerSandboxRunner:
                 timed_out=timed_out,
                 container_name=container_name,
                 summary=summary,
+            )
+        finally:
+            if timed_out:
+                await force_remove_container(container_name)
+            shutil.rmtree(work_root, ignore_errors=True)
+
+    async def run_pytest_nodes(
+        self,
+        *,
+        nodes: list[str],
+        repo_dir: Path,
+        repo_venv: Optional[str] = None,
+        timeout_s: float = 10.0,
+        image: Optional[str] = None,
+        output_cap: int = DEFAULT_OUTPUT_CAP,
+    ) -> PytestResult:
+        """Run existing repository pytest node IDs (used ONLY by data intake gate, never agent)."""
+        container_name = f"{CONTAINER_PREFIX}{uuid.uuid4().hex[:12]}"
+        self.tmp_root.mkdir(parents=True, exist_ok=True)
+        work_root = Path(tempfile.mkdtemp(prefix="mrl_gate_", dir=str(self.tmp_root)))
+        workspace_dir = work_root / "workspace"
+        workspace_dir.mkdir(parents=True, exist_ok=True)
+        t0 = time.perf_counter()
+        timed_out = False
+
+        try:
+            copy_repo_without_git(Path(repo_dir), workspace_dir)
+            _chmod_readable_tree(work_root)
+
+            pythonpath_parts = ["/workspace", "/workspace/src"]
+            extra_mounts: list[str] = []
+            venv_dir = self._resolve_venv_dir(repo_venv)
+            if venv_dir is not None:
+                extra_mounts.extend(["-v", f"{venv_dir}:/opt/repo_venv:ro"])
+                pythonpath_parts.append("/opt/repo_venv/lib/python3.11/site-packages")
+
+            cmd = [
+                "docker",
+                "run",
+                "--rm",
+                "--name",
+                container_name,
+                "--user",
+                "65534:65534",
+                "--network=none",
+                "--cpus=1.0",
+                "--memory=256m",
+                "--memory-swap=256m",
+                "--pids-limit=64",
+                "--read-only",
+                "--tmpfs",
+                "/tmp:rw,noexec,nosuid,size=64m",
+                "--cap-drop=ALL",
+                "--security-opt=no-new-privileges:true",
+                "-e",
+                "PYTHONDONTWRITEBYTECODE=1",
+                "-e",
+                "HOME=/tmp",
+                "-e",
+                "PATH=/usr/local/bin:/usr/bin:/bin",
+                "-e",
+                f"PYTHONPATH={':'.join(pythonpath_parts)}",
+                "-v",
+                f"{workspace_dir}:/workspace:ro",
+                *extra_mounts,
+                "-w",
+                "/workspace",
+                image or self.image,
+                "pytest",
+                "-o",
+                "cache_dir=/tmp/pytest_cache",
+                "-p",
+                "no:cacheprovider",
+                "-q",
+                "--tb=short",
+                *nodes,
+            ]
+
+            async with self._semaphore:
+                proc = await asyncio.create_subprocess_exec(
+                    *cmd,
+                    stdout=asyncio.subprocess.PIPE,
+                    stderr=asyncio.subprocess.PIPE,
+                )
+                try:
+                    stdout_b, stderr_b = await asyncio.wait_for(
+                        proc.communicate(), timeout=timeout_s
+                    )
+                    exit_code = proc.returncode if proc.returncode is not None else -1
+                except asyncio.TimeoutError:
+                    timed_out = True
+                    exit_code = 124
+                    await force_remove_container(container_name)
+                    try:
+                        proc.kill()
+                    except ProcessLookupError:
+                        pass
+                    try:
+                        stdout_b, stderr_b = await asyncio.wait_for(
+                            proc.communicate(), timeout=3.0
+                        )
+                    except asyncio.TimeoutError:
+                        stdout_b, stderr_b = b"", b"Timed out waiting for docker CLI cleanup"
+
+            elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
+            raw_stdout = stdout_b.decode("utf-8", errors="replace")
+            raw_stderr = stderr_b.decode("utf-8", errors="replace")
+            return PytestResult(
+                exit_code=exit_code,
+                stdout=_cap_text(raw_stdout, output_cap),
+                stderr=_cap_text(raw_stderr, output_cap),
+                elapsed_ms=elapsed_ms,
+                timed_out=timed_out,
+                container_name=container_name,
+                summary=parse_pytest_summary(raw_stdout),
             )
         finally:
             if timed_out:

@@ -1,0 +1,22 @@
+{
+  "dataset": "data/tasks.jsonl",
+  "splits_sha256": "0e3e59cb3c0503f22659d5d16a843ae82118d4bf1020b49836230da17ace50b5",
+  "n_tasks": 330,
+  "n_repos": 22,
+  "n_bug": 220,
+  "n_clean": 110,
+  "k_folds": 5,
+  "cv_roc_auc": 0.5963,
+  "cv_balanced_acc": 0.5841,
+  "single_feature_max_auc": {
+    "diff_lines": 0.6,
+    "num_files": 0.5,
+    "additions": 0.605,
+    "deletions": 0.634,
+    "add_ratio": 0.568,
+    "num_hunks": 0.518
+  },
+  "bug_diff_lines_median": 44.5,
+  "clean_diff_lines_median": 35.0,
+  "leak_gate_pass": true
+}

@@ -1,16 +1,21 @@
 # Pre-Registration: `repro-rl` Evaluation Protocol
 
-> Status: **DRAFT** — Freeze metrics, splits (`data/splits.json`), and git-tag before running final `test` evaluation.
+> Status: **LOCKED SPLITS** — Splits and metadata-leak baseline frozen before any training or test evaluation. Git-tag `data-v1-splits-frozen` locks `data/splits.json` and `data/tasks.jsonl`.
 
-## Locked Splits
-- `data/splits.json` SHA-256: `<TO_BE_FILLED_BEFORE_TRAINING>`
-- Train repos: `<TBD>`
-- Val repos (unseen): `<TBD>`
-- Test repos (unseen, locked until final eval): `<TBD>`
+## Locked Splits (`data/splits.json`)
+- **Dataset**: `data/tasks.jsonl` — **330 verified tasks** (`220 BUG` / `110 CLEAN`, exact 2:1 ratio per repo) across **22 pure-Python repos** (all BUG tasks verified `< 2.0s` on native `arm64` Docker).
+- **`data/splits.json` SHA-256**: `0e3e59cb3c0503f22659d5d16a843ae82118d4bf1020b49836230da17ace50b5`
+- **Metadata-only leak baseline** (`results/metadata_leak_baseline.json`): 5-fold stratified CV ROC-AUC = **`0.5963`**, balanced accuracy = **`0.5841`** (`num_files=0.500`, `num_hunks=0.518`, `add_ratio=0.568`, `diff_lines=0.600`, `additions=0.605`, `deletions=0.634`).
+- **Train repos (13 repos, 195 tasks — 130 BUG / 65 CLEAN)**:
+  `Suor__funcy.207a7810`, `adrienverge__yamllint.8513d9b9`, `andialbrecht__sqlparse.e57923b3`, `bottlepy__bottle.a8dfef30`, `dbader__schedule.82a43db1`, `gruns__furl.da386f68`, `kayak__pypika.1c9646f0`, `keleshev__schema.24a30457`, `mahmoud__boltons.3bfcfdd0`, `mahmoud__glom.fb3c4e76`, `pyasn1__pyasn1.0f07d724`, `pyparsing__pyparsing.533adf47`, `tkrajina__gpxpy.09fc46b3`
+- **Val repos (4 unseen repos, 60 tasks — 40 BUG / 20 CLEAN)**:
+  `davidhalter__parso.338a5760`, `lepture__mistune.bf54ef67`, `pallets__click.fde47b4b`, `python-hyper__h11.bed0dd4a`
+- **Test repos (5 completely unseen repos, 75 tasks — 50 BUG / 25 CLEAN, LOCKED until final eval)**:
+  `alecthomas__voluptuous.a7a55f83`, `chardet__chardet.9630f238`, `jd__tenacity.0d40e76f`, `mozilla__bleach.73871d76`, `tobymao__sqlglot.036601ba`
 
 ## Primary Metrics (Test Split, Paired Bootstrap 95% CIs, 10,000 Resamples)
-1. **Buggy slice**: Verified Repro `Pass@1` and `Pass@4` (dual-commit mechanical verifier, `R ∈ {0, 1}`).
-2. **Clean slice**: Clean-Diff Restraint Accuracy (`CLEAN` verdict rate on clean PRs).
+1. **Buggy slice (50 unseen-repo tasks)**: Verified Repro `Pass@1` and `Pass@4` (dual-commit mechanical verifier, `R ∈ {0, 1}`).
+2. **Clean slice (25 unseen-repo tasks)**: Clean-Diff Restraint Accuracy (`CLEAN` verdict rate on clean PRs).
 3. **Efficiency & Formatting**: Average turns-to-solve, invalid-tool-call rate, tokens per episode.
 
 ## Pre-Registered Comparisons
@@ -19,6 +24,6 @@
 - **Model C**: Multi-Turn RLVR (GRPO/DAPO) trained exclusively on `train` repos, checkpoint selected on `val`.
 
 ## Secondary Pre-Registered Audits
-- **Metadata-only leak baseline**: Logistic regression / GBDT on `(diff_lines, files_changed, additions, deletions)` must show near-chance AUC on `BUG` vs `CLEAN`.
-- **Reward-hack audit**: Quantify rollouts that fail on `C_bug` (would score `1.0` under naive single-commit verifier) but also fail on `C_fix` (`0.0` under dual-commit verifier), plus 100% rejection of synthetic red-team exploits.
-- **Systems profiling**: `enable_prefix_caching=True` vs `False` throughput, cache hit rate, and step latency breakdown.
+- **Reward-hack audit** (`results/reward_hack_audit.json`): Quantify rollouts that fail on `C_bug` (`naive_single_commit_reward == 1.0`) but also fail on `C_fix` (`reward == 0.0`), plus 100% rejection of synthetic red-team exploits (`tests/test_reward_hacks.py`).
+- **Systems profiling** (`results/systems_profile.json`): `enable_prefix_caching=True` vs `False` throughput, cache hit rate, and step wall-clock breakdown.
+- **Learning dynamics** (`results/training_curves.json`): Per-step reward (buggy vs clean), KL divergence, `zero_variance_group_frac`, `truncated_frac`, and val checkpoint curve.
