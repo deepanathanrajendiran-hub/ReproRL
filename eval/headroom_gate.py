@@ -1,13 +1,16 @@
 """Pass@k Headroom Gate (Section 5 of SPEC.md).
 
-Evaluates a base model (via OpenAI-compatible vLLM/API server or local vLLM) across K rollouts
-per task (default K=8) on train pilot or val tasks and computes:
-  - Buggy slice: unbiased Pass@1, Pass@4, Pass@8
-  - Clean slice: Clean-Diff Restraint Accuracy
-  - Live gradient mass: fraction of tasks with 0 < pass_rate < 1
-  - Invalid-tool-call rate & avg turns-to-solve
-  - Reward-hack audit: fraction of episodes that would have fooled a naive single-commit verifier
-  - Gate recommendation: GO_RLVR vs RUN_SFT_WARMUP
+Evaluates a base model across K rollouts per task (default K=8) on `val` (60 unseen-repo tasks)
+or a `train` pilot slice, supporting BOTH:
+  - `--backend vllm`   (direct in-process vLLM on Colab A100 with prefix caching — fastest!)
+  - `--backend openai` (any OpenAI-compatible HTTP endpoint)
+
+Features:
+  - Incremental per-batch JSONL checkpointing (`--episodes-jsonl`) so disconnects never lose progress
+  - Unbiased Pass@1, Pass@4, Pass@8 (BUG slice) + Clean-Diff Restraint Accuracy (CLEAN slice)
+  - Per-repo breakdown, prefix-cache hit rate, invalid-tool rate, avg turns-to-solve
+  - Live gradient mass (`0 < pass_rate < 1`), naive-vs-dual reward-hack catch count
+  - Automatic gate recommendation: `GO_RLVR` vs `RUN_SFT_WARMUP`
 """
 
 from __future__ import annotations
@@ -17,12 +20,20 @@ import asyncio
 import json
 import math
 import os
+import time
 from collections import defaultdict
 from dataclasses import asdict
 from pathlib import Path
-from typing import Any, Dict, List
+from typing import Any, Dict, List, Optional
 
-from env.rollout import EpisodeRecord, OpenAICompatGenerator, RolloutEngine, SandboxClient
+from env.rollout import (
+    BatchGenerator,
+    EpisodeRecord,
+    OpenAICompatGenerator,
+    RolloutEngine,
+    SandboxClient,
+    VLLMLocalGenerator,
+)
 
 
 def unbiased_pass_at_k(n: int, c: int, k: int) -> float:
@@ -34,7 +45,9 @@ def unbiased_pass_at_k(n: int, c: int, k: int) -> float:
     return 1.0 - (math.comb(n - c, k) / math.comb(n, k))
 
 
-def summarize_headroom(episodes: List[EpisodeRecord], *, k_values: tuple[int, ...] = (1, 4, 8)) -> Dict[str, Any]:
+def summarize_headroom(
+    episodes: List[EpisodeRecord], *, k_values: tuple[int, ...] = (1, 4, 8)
+) -> Dict[str, Any]:
     by_task: Dict[str, List[EpisodeRecord]] = defaultdict(list)
     for ep in episodes:
         by_task[ep.task_id].append(ep)
@@ -59,11 +72,17 @@ def summarize_headroom(episodes: List[EpisodeRecord], *, k_values: tuple[int, ..
     )
 
     live_grad_tasks = sum(
-        1
-        for g in by_task.values()
-        if 0 < sum(1 for e in g if e.reward > 0.5) < len(g)
+        1 for g in by_task.values() if 0 < sum(1 for e in g if e.reward > 0.5) < len(g)
     )
+    all_zero_tasks = sum(1 for g in by_task.values() if all(e.reward <= 0.5 for e in g))
+    all_one_tasks = sum(1 for g in by_task.values() if all(e.reward > 0.5 for e in g))
     live_grad_frac = live_grad_tasks / max(1, len(by_task))
+
+    # Separate live gradient mass on BUG slice specifically
+    bug_live = sum(
+        1 for g in bug_groups if 0 < sum(1 for e in g if e.reward > 0.5) < len(g)
+    )
+    bug_live_frac = bug_live / max(1, len(bug_groups))
 
     total_turns = sum(e.turns for e in episodes)
     total_invalid = sum(e.invalid_calls for e in episodes)
@@ -71,9 +90,42 @@ def summarize_headroom(episodes: List[EpisodeRecord], *, k_values: tuple[int, ..
     solved_turns = [e.turns for e in episodes if e.reward > 0.5]
     avg_turns_to_solve = (sum(solved_turns) / len(solved_turns)) if solved_turns else None
 
+    prompt_tok_sum = sum(sum(e.prompt_tokens_per_turn) for e in episodes)
+    cached_tok_sum = sum(sum(e.cached_tokens_per_turn) for e in episodes)
+    prefix_cache_rate = (cached_tok_sum / prompt_tok_sum) if prompt_tok_sum > 0 else 0.0
+
     naive_gamed = sum(
         1 for e in episodes if e.naive_single_commit_reward > 0.5 and e.reward < 0.5
     )
+
+    # Per-repo summary
+    by_repo: Dict[str, List[EpisodeRecord]] = defaultdict(list)
+    for ep in episodes:
+        by_repo[ep.repo_key].append(ep)
+    per_repo: Dict[str, Dict[str, Any]] = {}
+    for rk, r_eps in sorted(by_repo.items()):
+        r_tasks = defaultdict(list)
+        for e in r_eps:
+            r_tasks[e.task_id].append(e)
+        r_bugs = [g for g in r_tasks.values() if g[0].is_buggy]
+        r_cleans = [e for g in r_tasks.values() if not g[0].is_buggy for e in g]
+        per_repo[rk] = {
+            "n_bug_tasks": len(r_bugs),
+            "bug_pass@1": round(
+                sum(unbiased_pass_at_k(len(g), sum(1 for e in g if e.reward > 0.5), 1) for g in r_bugs)
+                / max(1, len(r_bugs)),
+                4,
+            ),
+            "bug_pass@8": round(
+                sum(unbiased_pass_at_k(len(g), sum(1 for e in g if e.reward > 0.5), min(8, len(g))) for g in r_bugs)
+                / max(1, len(r_bugs)),
+                4,
+            ),
+            "clean_restraint": round(
+                sum(1 for e in r_cleans if e.reward > 0.5) / max(1, len(r_cleans)),
+                4,
+            ),
+        }
 
     p8 = bug_pass_at_k.get("pass@8", 0.0)
     if p8 < 0.20 or invalid_rate > 0.10:
@@ -91,95 +143,198 @@ def summarize_headroom(episodes: List[EpisodeRecord], *, k_values: tuple[int, ..
         "bug_metrics": bug_pass_at_k,
         "clean_restraint_acc": round(clean_restraint, 4),
         "live_gradient_mass_frac": round(live_grad_frac, 4),
+        "bug_live_gradient_mass_frac": round(bug_live_frac, 4),
+        "all_zero_tasks": all_zero_tasks,
+        "all_one_tasks": all_one_tasks,
         "invalid_tool_rate": round(invalid_rate, 4),
         "avg_turns_to_solve": round(avg_turns_to_solve, 2) if avg_turns_to_solve is not None else None,
+        "prefix_cache_hit_rate": round(prefix_cache_rate, 4),
         "naive_single_commit_false_positives": naive_gamed,
         "dual_commit_false_positives": 0,
+        "per_repo": per_repo,
         "gate_decision": decision,
     }
 
 
-async def run_headroom_gate(
-    *,
-    tasks_jsonl: Path,
-    splits_json: Path,
-    split_name: str,
-    sandbox_url: str,
-    sandbox_token: str,
-    llm_base_url: str,
-    model_name: str,
-    api_key: str,
-    group_size: int,
-    max_tasks: int,
-    batch_size: int,
-    out_path: Path,
-) -> Dict[str, Any]:
+def _build_generator(args: argparse.Namespace) -> BatchGenerator:
+    if args.backend == "openai":
+        if not args.llm_base_url:
+            raise ValueError("--llm-base-url is required when --backend openai")
+        return OpenAICompatGenerator(
+            base_url=args.llm_base_url,
+            model=args.model,
+            api_key=args.api_key,
+            max_concurrent=args.max_concurrent,
+        )
+
+    # Direct in-process vLLM backend (Colab A100)
+    os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
+    os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
+    from transformers import AutoTokenizer
+    from vllm import LLM
+
+    print(f"[vllm] Loading {args.model} (prefix_caching=True, gpu_util={args.gpu_util}, max_len={args.max_model_len})...")
+    t0 = time.perf_counter()
+    tokenizer = AutoTokenizer.from_pretrained(args.model)
+    llm = LLM(
+        model=args.model,
+        dtype="bfloat16",
+        enable_prefix_caching=True,
+        gpu_memory_utilization=args.gpu_util,
+        max_model_len=args.max_model_len,
+    )
+    print(f"[vllm] Ready in {time.perf_counter() - t0:.1f}s")
+    return VLLMLocalGenerator(llm=llm, tokenizer=tokenizer)
+
+
+def _load_existing_episodes(jsonl_path: Path) -> tuple[List[EpisodeRecord], set[str]]:
+    if not jsonl_path.exists():
+        return [], set()
+    eps: List[EpisodeRecord] = []
+    by_task: Dict[str, int] = defaultdict(int)
+    for ln in jsonl_path.read_text(encoding="utf-8").splitlines():
+        if not ln.strip():
+            continue
+        d = json.loads(ln)
+        ep = EpisodeRecord(**d)
+        eps.append(ep)
+        by_task[ep.task_id] += 1
+    return eps, set(by_task.keys())
+
+
+async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
+    tasks_jsonl = Path(args.tasks)
+    splits_json = Path(args.splits)
+    out_path = Path(args.out)
+    ep_jsonl = Path(args.episodes_jsonl) if args.episodes_jsonl else out_path.with_suffix(".episodes.jsonl")
+
     all_tasks = {
         d["task_id"]: d
         for d in (json.loads(ln) for ln in tasks_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip())
     }
     splits = json.loads(splits_json.read_text(encoding="utf-8"))
-    selected_ids = splits["task_ids"][split_name][:max_tasks] if max_tasks > 0 else splits["task_ids"][split_name]
+    selected_ids = splits["task_ids"][args.split]
+    if args.max_tasks > 0:
+        selected_ids = selected_ids[: args.max_tasks]
     tasks = [all_tasks[tid] for tid in selected_ids if tid in all_tasks]
 
-    gen = OpenAICompatGenerator(base_url=llm_base_url, model=model_name, api_key=api_key)
     all_eps: List[EpisodeRecord] = []
-    async with SandboxClient(sandbox_url, sandbox_token) as sb:
-        engine = RolloutEngine(gen, sb)
-        for i in range(0, len(tasks), batch_size):
-            chunk = tasks[i : i + batch_size]
-            eps, stats = await engine.run_batch(chunk, group_size=group_size, temperature=0.7)
-            all_eps.extend(eps)
-            print(
-                f"[headroom] Batch {i // batch_size + 1}: tasks={len(chunk)} x G={group_size} "
-                f"in {stats.total_s:.1f}s (gen={stats.gen_s:.1f}s, tool={stats.tool_s:.1f}s, verify={stats.verify_s:.1f}s)"
-            )
+    done_ids: set[str] = set()
+    if not args.no_resume:
+        all_eps, done_ids = _load_existing_episodes(ep_jsonl)
+        if done_ids:
+            print(f"[resume] Loaded {len(all_eps)} episodes across {len(done_ids)} completed tasks from {ep_jsonl}")
 
-    summary = summarize_headroom(all_eps)
+    remaining = [t for t in tasks if t["task_id"] not in done_ids]
+    print(
+        f"[headroom] Split={args.split} | total_tasks={len(tasks)} | remaining={len(remaining)} | "
+        f"G={args.group_size} | batch_size={args.batch_size} | backend={args.backend}"
+    )
+
+    if remaining:
+        gen = _build_generator(args)
+        ep_jsonl.parent.mkdir(parents=True, exist_ok=True)
+        t_all = time.perf_counter()
+        async with SandboxClient(args.sandbox_url, args.sandbox_token, timeout_s=90.0) as sb:
+            engine = RolloutEngine(gen, sb, max_turns=args.max_turns, pytest_timeout_s=10.0)
+            total_batches = math.ceil(len(remaining) / args.batch_size)
+            for b_idx in range(total_batches):
+                chunk = remaining[b_idx * args.batch_size : (b_idx + 1) * args.batch_size]
+                eps, stats = await engine.run_batch(
+                    chunk,
+                    group_size=args.group_size,
+                    temperature=args.temperature,
+                    max_tokens=args.max_tokens,
+                )
+                all_eps.extend(eps)
+                with ep_jsonl.open("a", encoding="utf-8") as f:
+                    for e in eps:
+                        f.write(json.dumps(asdict(e)) + "\n")
+
+                # Running telemetry
+                b_rew = sum(e.reward for e in eps) / max(1, len(eps))
+                b_inv = sum(e.invalid_calls for e in eps) / max(1, sum(e.turns for e in eps))
+                print(
+                    f"[headroom] Batch {b_idx + 1}/{total_batches} ({len(chunk)}x{args.group_size}): "
+                    f"rew={b_rew:.3f}, inv={b_inv:.3f} | "
+                    f"total={stats.total_s:.1f}s (gen={stats.gen_s:.1f}s, tool={stats.tool_s:.1f}s, verify={stats.verify_s:.1f}s)"
+                )
+
+                # Mirror batch progress to Mac telemetry if reachable
+                try:
+                    await sb._post_retry(
+                        "/telemetry",
+                        {
+                            "run_id": f"headroom_{args.split}",
+                            "step": b_idx + 1,
+                            "metrics": {
+                                "batch_reward_mean": round(b_rew, 4),
+                                "batch_invalid_rate": round(b_inv, 4),
+                                "gen_s": stats.gen_s,
+                                "tool_s": stats.tool_s,
+                                "verify_s": stats.verify_s,
+                                "total_s": stats.total_s,
+                            },
+                        },
+                    )
+                except Exception:
+                    pass
+        print(f"[headroom] Finished {len(remaining)} tasks in {(time.perf_counter() - t_all) / 60.0:.2f} min")
+
+    # Keep only episodes belonging to the requested task slice
+    target_set = {t["task_id"] for t in tasks}
+    filtered_eps = [e for e in all_eps if e.task_id in target_set]
+    summary = summarize_headroom(filtered_eps, k_values=(1, 4, min(8, args.group_size)))
+
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
         json.dumps(
-            {"summary": summary, "episodes": [asdict(e) for e in all_eps]},
+            {
+                "config": {
+                    "split": args.split,
+                    "model": args.model,
+                    "group_size": args.group_size,
+                    "max_turns": args.max_turns,
+                    "temperature": args.temperature,
+                },
+                "summary": summary,
+            },
             indent=2,
         )
         + "\n",
         encoding="utf-8",
     )
+    print("\n================ HEADROOM GATE SUMMARY ================")
     print(json.dumps(summary, indent=2))
+    print(f"\nSaved summary -> {out_path} | raw episodes -> {ep_jsonl}")
     return summary
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Pass@8 Headroom Gate on val or train pilot")
+    parser.add_argument("--backend", default="vllm", choices=["vllm", "openai"])
     parser.add_argument("--tasks", default="data/tasks.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
     parser.add_argument("--split", default="val", choices=["train", "val"])
     parser.add_argument("--sandbox-url", default=os.environ.get("SANDBOX_URL", "http://127.0.0.1:8000"))
     parser.add_argument("--sandbox-token", default=os.environ.get("SANDBOX_TOKEN", ""))
-    parser.add_argument("--llm-base-url", required=True, help="OpenAI-compatible base URL (e.g. http://localhost:8008/v1)")
+    parser.add_argument("--llm-base-url", default="", help="Required only for --backend openai")
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-7B-Instruct")
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "EMPTY"))
     parser.add_argument("--group-size", type=int, default=8)
-    parser.add_argument("--max-tasks", type=int, default=30)
+    parser.add_argument("--max-turns", type=int, default=6)
+    parser.add_argument("--temperature", type=float, default=0.7)
+    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--max-tasks", type=int, default=0, help="0 = all tasks in split (60 for val)")
     parser.add_argument("--batch-size", type=int, default=4)
-    parser.add_argument("--out", default="results/headroom_gate.json")
+    parser.add_argument("--max-concurrent", type=int, default=16)
+    parser.add_argument("--gpu-util", type=float, default=0.80)
+    parser.add_argument("--max-model-len", type=int, default=6144)
+    parser.add_argument("--out", default="results/headroom_gate_val.json")
+    parser.add_argument("--episodes-jsonl", default="")
+    parser.add_argument("--no-resume", action="store_true")
     args = parser.parse_args()
-    asyncio.run(
-        run_headroom_gate(
-            tasks_jsonl=Path(args.tasks),
-            splits_json=Path(args.splits),
-            split_name=args.split,
-            sandbox_url=args.sandbox_url,
-            sandbox_token=args.sandbox_token,
-            llm_base_url=args.llm_base_url,
-            model_name=args.model,
-            api_key=args.api_key,
-            group_size=args.group_size,
-            max_tasks=args.max_tasks,
-            batch_size=args.batch_size,
-            out_path=Path(args.out),
-        )
-    )
+    asyncio.run(run_headroom_gate(args))
 
 
 if __name__ == "__main__":

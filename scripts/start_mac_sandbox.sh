@@ -32,6 +32,7 @@ fi
 export SANDBOX_TOKEN
 export SANDBOX_PORT="${SANDBOX_PORT:-8000}"
 export SANDBOX_MAX_CONCURRENT="${SANDBOX_MAX_CONCURRENT:-16}"
+export PYTHONPATH="$ROOT_DIR"
 
 echo ""
 echo "=================================================================="
