@@ -173,19 +173,33 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
     from transformers import AutoTokenizer
     from vllm import LLM
 
-    print(f"[vllm] Loading {args.model} (prefix_caching=True, gpu_util={args.gpu_util}, max_len={args.max_model_len})...")
+    print(
+        f"[vllm] Loading {args.model} (lora={args.lora_path or None}, "
+        f"prefix_caching=True, gpu_util={args.gpu_util}, max_len={args.max_model_len})..."
+    )
     t0 = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(args.model)
-    llm = LLM(
-        model=args.model,
-        dtype="bfloat16",
-        enable_prefix_caching=True,
-        gpu_memory_utilization=args.gpu_util,
-        max_model_len=args.max_model_len,
-        enforce_eager=True,
-    )
+    llm_kwargs: Dict[str, Any] = {
+        "model": args.model,
+        "dtype": "bfloat16",
+        "enable_prefix_caching": True,
+        "gpu_memory_utilization": args.gpu_util,
+        "max_model_len": args.max_model_len,
+        "enforce_eager": True,
+    }
+    lora_req = None
+    if args.lora_path:
+        from vllm.lora.request import LoRARequest
+
+        llm_kwargs["enable_lora"] = True
+        llm_kwargs["max_lora_rank"] = 32
+        lora_req = LoRARequest("eval_lora", 1, args.lora_path)
+
+    llm = LLM(**llm_kwargs)
     print(f"[vllm] Ready in {time.perf_counter() - t0:.1f}s")
-    return VLLMLocalGenerator(llm=llm, tokenizer=tokenizer, max_model_len=args.max_model_len)
+    return VLLMLocalGenerator(
+        llm=llm, tokenizer=tokenizer, lora_request=lora_req, max_model_len=args.max_model_len
+    )
 
 
 def _load_existing_episodes(jsonl_path: Path) -> tuple[List[EpisodeRecord], set[str]]:
@@ -321,6 +335,7 @@ def main() -> None:
     parser.add_argument("--sandbox-token", default=os.environ.get("SANDBOX_TOKEN", ""))
     parser.add_argument("--llm-base-url", default="", help="Required only for --backend openai")
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-7B-Instruct")
+    parser.add_argument("--lora-path", default="", help="Optional LoRA adapter directory for vLLM eval")
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "EMPTY"))
     parser.add_argument("--group-size", type=int, default=8)
     parser.add_argument("--max-turns", type=int, default=6)

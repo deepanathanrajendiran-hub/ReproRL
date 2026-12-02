@@ -34,14 +34,12 @@ SSH_OPTS=(
   -o UserKnownHostsFile=/dev/null
 )
 
-echo "[sync] Packing lightweight code + tasks.jsonl + splits.json..."
-tar -czf /tmp/repro_rl_sync.tar.gz \
-  env \
-  eval \
-  train \
-  data/tasks.jsonl \
-  data/splits.json \
-  docs/PREREG.md
+echo "[sync] Packing lightweight code + tasks.jsonl + splits.json (+ sft_verified_train.jsonl if present)..."
+SYNC_ITEMS=(env eval train data/tasks.jsonl data/splits.json docs/PREREG.md)
+if [[ -f data/sft_verified_train.jsonl ]]; then
+  SYNC_ITEMS+=(data/sft_verified_train.jsonl)
+fi
+tar -czf /tmp/repro_rl_sync.tar.gz "${SYNC_ITEMS[@]}"
 
 echo "[sync] Uploading to ${SSH_HOST}:/root/repro-rl..."
 ssh "${SSH_OPTS[@]}" "${SSH_HOST}" "mkdir -p /root/repro-rl/results"
