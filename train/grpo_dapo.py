@@ -251,6 +251,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     )
     base_model.config.use_cache = False
     base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    base_model.enable_input_require_grads()
 
     start_step = 1
     if args.resume_from:
@@ -372,6 +373,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 max_seq_seen = max(m.seq_len for m in masked_batch)
 
                 # Pre-compute frozen pi_ref (disable_adapter -> exact SFT anchor) and old_logps
+                # Slice hidden states ONLY at assistant positions BEFORE lm_head (saves ~7 GiB VRAM!)
                 ref_lps = []
                 old_lps = []
                 tensors = []
@@ -379,18 +381,21 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                     for mt in masked_batch:
                         inp_l, lbl_l, msk_l = shift_for_causal_lm(mt.input_ids, mt.loss_mask)
                         inp = torch.tensor([inp_l], device="cuda", dtype=torch.long)
-                        labels = torch.tensor([lbl_l], device="cuda", dtype=torch.long)
-                        mask = torch.tensor([msk_l], device="cuda", dtype=torch.float32)
-                        tensors.append((inp, labels, mask))
+                        labels = torch.tensor(lbl_l, device="cuda", dtype=torch.long)
+                        mask_bool = torch.tensor([bool(m) for m in msk_l], device="cuda", dtype=torch.bool)
+                        asst_labels = labels[mask_bool]
+                        tensors.append((inp, asst_labels, mask_bool))
 
                         with model.disable_adapter():
-                            r_logits = model(input_ids=inp).logits.float()
+                            r_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
+                            r_logits = model.base_model.model.lm_head(r_hid).float()
                             ref_lps.append(
-                                F.log_softmax(r_logits, dim=-1).gather(-1, labels.unsqueeze(-1)).squeeze(-1)
+                                F.log_softmax(r_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
                             )
-                        o_logits = model(input_ids=inp).logits.float()
+                        o_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
+                        o_logits = model.base_model.model.lm_head(o_hid).float()
                         old_lps.append(
-                            F.log_softmax(o_logits, dim=-1).gather(-1, labels.unsqueeze(-1)).squeeze(-1)
+                            F.log_softmax(o_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
                         )
 
                 # GRPO/DAPO clipped surrogate + assistant-masked Schulman k3 KL backward pass
@@ -398,21 +403,21 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 n_act = len(tensors)
                 kl_vals: List[float] = []
                 pg_vals: List[float] = []
-                for (inp, labels, mask), ref_lp, old_lp, adv_val in zip(
+                for (inp, asst_labels, mask_bool), ref_lp, old_lp, adv_val in zip(
                     tensors, ref_lps, old_lps, dapo.advantages
                 ):
-                    denom = mask.sum().clamp(min=1.0)
-                    pol_logits = model(input_ids=inp).logits.float()
-                    pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, labels.unsqueeze(-1)).squeeze(-1)
+                    if asst_labels.numel() == 0:
+                        continue
+                    p_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
+                    pol_logits = model.base_model.model.lm_head(p_hid).float()
+                    pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
 
                     ratio = torch.exp(pol_lp - old_lp)
                     # Asymmetric DAPO clip-higher: [1 - clip_low, 1 + clip_high]
                     clipped = torch.clamp(ratio, 1.0 - args.clip_low, 1.0 + args.clip_high)
-                    pg_tok = -torch.minimum(ratio * adv_val, clipped * adv_val)
-                    pg_loss = (pg_tok * mask).sum() / denom
+                    pg_loss = -torch.minimum(ratio * adv_val, clipped * adv_val).mean()
 
-                    kl_tok = schulman_k3_kl(ref_lp, pol_lp)
-                    kl_loss = (kl_tok * mask).sum() / denom
+                    kl_loss = schulman_k3_kl(ref_lp, pol_lp).mean()
 
                     loss = (pg_loss + args.kl_beta * kl_loss) / n_act
                     loss.backward()

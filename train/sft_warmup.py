@@ -78,8 +78,9 @@ def load_and_verify_sft_dataset(
     max_len_seen = max(e["seq_len"] for e in encoded)
     avg_asst = sum(e["assistant_tokens"] for e in encoded) / len(encoded)
     n_bug = sum(1 for e in encoded if e["is_buggy"])
+    n_clean = len(encoded) - n_bug
     print(
-        f"[sft] Loaded {len(encoded)} verified train traces ({n_bug} BUG, {len(encoded)-n_bug} CLEAN) | "
+        f"[sft] Loaded {len(encoded)} verified train traces ({n_bug} BUG, {n_clean} CLEAN) | "
         f"max_seq_len={max_len_seen}/{max_seq_len} (truncated_frac=0.0) | avg_asst_tokens={avg_asst:.0f}"
     )
     return encoded
@@ -113,6 +114,18 @@ def train_sft(args: argparse.Namespace) -> None:
         tokenizer,
         max_seq_len=args.max_seq_len,
     )
+    if args.balance_clean:
+        bugs = [e for e in dataset if e["is_buggy"]]
+        cleans = [e for e in dataset if not e["is_buggy"]]
+        target_clean = len(bugs) // 2  # Match exact 2:1 (67% BUG / 33% CLEAN) dataset ratio
+        if cleans and len(cleans) < target_clean:
+            bal_rng = random.Random(args.seed)
+            extra = [bal_rng.choice(cleans) for _ in range(target_clean - len(cleans))]
+            dataset = bugs + cleans + extra
+            print(
+                f"[sft] Balanced CLEAN upsampling active: {len(bugs)} BUG + {len(cleans) + len(extra)} CLEAN "
+                f"= {len(dataset)} traces/epoch"
+            )
 
     print(f"[sft] Loading base model {args.model} in bfloat16...")
     base_model = AutoModelForCausalLM.from_pretrained(
@@ -123,6 +136,7 @@ def train_sft(args: argparse.Namespace) -> None:
     )
     base_model.config.use_cache = False
     base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
+    base_model.enable_input_require_grads()
 
     lora_cfg = LoraConfig(
         r=args.lora_r,
@@ -173,17 +187,17 @@ def train_sft(args: argparse.Namespace) -> None:
             ex = dataset[ds_idx]
             inp_list, lbl_list, msk_list = shift_for_causal_lm(ex["input_ids"], ex["loss_mask"])
             inp = torch.tensor([inp_list], device="cuda", dtype=torch.long)
-            labels = torch.tensor([lbl_list], device="cuda", dtype=torch.long)
-            mask = torch.tensor([msk_list], device="cuda", dtype=torch.float32)
+            labels = torch.tensor(lbl_list, device="cuda", dtype=torch.long)
+            mask_bool = torch.tensor([bool(m) for m in msk_list], device="cuda", dtype=torch.bool)
+            n_asst = int(mask_bool.sum().item())
+            if n_asst == 0:
+                continue
 
-            logits = model(input_ids=inp).logits.float()
-            token_nll = F.cross_entropy(
-                logits.view(-1, logits.size(-1)),
-                labels.view(-1),
-                reduction="none",
-            ).view(1, -1)
-            denom = mask.sum().clamp(min=1.0)
-            loss = (token_nll * mask).sum() / denom
+            # Slice logits ONLY at assistant-masked positions BEFORE fp32 cast (saves ~7 GiB VRAM!)
+            hidden = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
+            asst_logits = model.base_model.model.lm_head(hidden).float()
+            asst_labels = labels[mask_bool]
+            loss = F.cross_entropy(asst_logits, asst_labels, reduction="mean")
 
             # Scale by actual micro-batch count in this optimizer step
             is_last = idx_in_ep == len(order)
@@ -191,7 +205,7 @@ def train_sft(args: argparse.Namespace) -> None:
             (loss / step_size).backward()
 
             accum_loss += float(loss.item())
-            accum_asst_toks += int(mask.sum().item())
+            accum_asst_toks += n_asst
             accum_count += 1
 
             if accum_count == args.grad_accum or is_last:
@@ -279,6 +293,7 @@ def main() -> None:
     parser.add_argument("--max-seq-len", type=int, default=8192)
     parser.add_argument("--log-every", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--balance-clean", action="store_true", help="Upsample CLEAN traces to match 2:1 ratio")
     parser.add_argument("--run-id", default="sft_warmup_v1")
     parser.add_argument("--hf-repo", default=os.environ.get("HF_CKPT_REPO", ""))
     parser.add_argument("--sandbox-url", default=os.environ.get("SANDBOX_URL", "http://127.0.0.1:8000"))
