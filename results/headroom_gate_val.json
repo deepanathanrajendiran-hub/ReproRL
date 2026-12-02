@@ -1,0 +1,57 @@
+{
+  "config": {
+    "split": "val",
+    "model": "Qwen/Qwen2.5-Coder-7B-Instruct",
+    "group_size": 8,
+    "max_turns": 6,
+    "temperature": 0.7
+  },
+  "summary": {
+    "n_tasks": 60,
+    "n_bug_tasks": 40,
+    "n_clean_tasks": 20,
+    "n_episodes": 480,
+    "bug_metrics": {
+      "pass@1": 0.0,
+      "pass@4": 0.0,
+      "pass@8": 0.0
+    },
+    "clean_restraint_acc": 0.2313,
+    "live_gradient_mass_frac": 0.2833,
+    "bug_live_gradient_mass_frac": 0.0,
+    "all_zero_tasks": 43,
+    "all_one_tasks": 0,
+    "invalid_tool_rate": 0.0344,
+    "avg_turns_to_solve": 3.38,
+    "prefix_cache_hit_rate": 0.8779,
+    "naive_single_commit_false_positives": 130,
+    "dual_commit_false_positives": 0,
+    "per_repo": {
+      "davidhalter__parso.338a5760": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.25
+      },
+      "lepture__mistune.bf54ef67": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.225
+      },
+      "pallets__click.fde47b4b": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.15
+      },
+      "python-hyper__h11.bed0dd4a": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.3
+      }
+    },
+    "gate_decision": "RUN_SFT_WARMUP"
+  }
+}

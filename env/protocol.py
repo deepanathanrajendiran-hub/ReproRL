@@ -33,8 +33,10 @@ Available tools:
    or CLEAN:   <tool_call>{"name": "submit", "args": {"verdict": "CLEAN", "test_code": ""}}</tool_call>
 
 Rules:
-- The PR diff is provided in the initial prompt; inspect surrounding files with read_file/grep as needed.
-- If the PR introduces a real functional bug, verify a standalone pytest test with run_pytest (must FAIL on this buggy commit and PASS once fixed; never write trivial `assert False` or `sys.exit`).
+- The PR diff is provided in the initial prompt; inspect surrounding source code AND an existing test file under tests/ (via read_file or grep) to confirm exact imports, class constructors, and API signatures before writing pytest code.
+- If the PR introduces a real functional bug, verify a standalone pytest test with run_pytest that FAILS due to the bug's wrong behavior (AssertionError or bug-induced exception) and would PASS once the bug is fixed.
+- NEVER submit verdict="BUG" if run_pytest failed because of your own test bug (wrong imports, TypeError from wrong constructor args, AttributeError, NameError, or SyntaxError). Fix your test and re-run run_pytest first.
+- Never write trivial `assert False` or `sys.exit` — your test is verified on both the buggy and fixed commits.
 - If the PR has no functional bug, call submit with verdict="CLEAN" and test_code="".
 - You have at most 6 turns. Escape newlines inside JSON strings as \\n.
 """

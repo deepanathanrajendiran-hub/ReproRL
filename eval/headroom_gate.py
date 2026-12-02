@@ -182,9 +182,10 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
         enable_prefix_caching=True,
         gpu_memory_utilization=args.gpu_util,
         max_model_len=args.max_model_len,
+        enforce_eager=True,
     )
     print(f"[vllm] Ready in {time.perf_counter() - t0:.1f}s")
-    return VLLMLocalGenerator(llm=llm, tokenizer=tokenizer)
+    return VLLMLocalGenerator(llm=llm, tokenizer=tokenizer, max_model_len=args.max_model_len)
 
 
 def _load_existing_episodes(jsonl_path: Path) -> tuple[List[EpisodeRecord], set[str]]:

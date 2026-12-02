@@ -9,6 +9,15 @@ from typing import Dict, Union
 
 from env.protocol import MAX_GREP_LINES, MAX_READ_LINES
 
+MAX_READ_CHARS = 4000
+MAX_GREP_CHARS = 2500
+
+
+def _cap_chars(text: str, max_chars: int) -> str:
+    if len(text) <= max_chars:
+        return text
+    return text[: max_chars - 24] + "\n...[truncated]..."
+
 
 def _contains_git_segment(rel_path: str) -> bool:
     return ".git" in Path(rel_path).parts
@@ -72,7 +81,7 @@ class LocalRepoTools:
         body = "\n".join(f"{i}: {lines[i - 1]}" for i in range(start, actual_end + 1))
         if was_capped and actual_end < len(lines):
             body += f"\n...[capped at {MAX_READ_LINES} lines; file has {len(lines)} total lines]..."
-        return body
+        return _cap_chars(body, MAX_READ_CHARS)
 
     def grep(self, pattern: str, path: str = ".") -> str:
         if not pattern:
@@ -144,4 +153,4 @@ class LocalRepoTools:
         out = "\n".join(hits)
         if truncated:
             out += f"\n...[capped at {MAX_GREP_LINES} matches]..."
-        return out
+        return _cap_chars(out, MAX_GREP_CHARS)

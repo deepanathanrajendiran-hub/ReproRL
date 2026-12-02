@@ -8,5 +8,7 @@ checkpoints/
 repo_venvs/
 data/repos_cache/
 data/snapshots/
+data/sft_raw_train.jsonl
+results/*.episodes.jsonl
 __pycache__/
 *.pyc

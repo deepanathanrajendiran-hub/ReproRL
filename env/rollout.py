@@ -40,12 +40,21 @@ class BatchGenerator(Protocol):
 
 
 class VLLMLocalGenerator:
-    """In-process vLLM batch generator (Colab A100) with optional live LoRARequest sync."""
+    """In-process vLLM batch generator (Colab A100/L4) with optional live LoRARequest sync."""
 
-    def __init__(self, llm: Any, tokenizer: Any, lora_request: Any = None) -> None:
+    def __init__(
+        self, llm: Any, tokenizer: Any, lora_request: Any = None, max_model_len: int = 8192
+    ) -> None:
         self.llm = llm
         self.tokenizer = tokenizer
         self.lora_request = lora_request
+        self.max_model_len = max_model_len
+
+    def count_prompt_tokens(self, conversation: List[Dict[str, str]]) -> int:
+        prompt = self.tokenizer.apply_chat_template(
+            conversation, tokenize=False, add_generation_prompt=True
+        )
+        return len(self.tokenizer.encode(prompt, add_special_tokens=False))
 
     async def generate_batch(
         self,
@@ -87,7 +96,7 @@ class VLLMLocalGenerator:
 
 
 class OpenAICompatGenerator:
-    """Async OpenAI-compatible HTTP generator (vLLM server, OpenRouter, OpenAI, Anthropic-proxy)."""
+    """Async OpenAI-compatible HTTP generator (LiteLLM proxy, vLLM server, OpenAI, OpenRouter)."""
 
     def __init__(
         self,
@@ -95,41 +104,61 @@ class OpenAICompatGenerator:
         base_url: str,
         model: str,
         api_key: str = "EMPTY",
-        max_concurrent: int = 16,
+        max_concurrent: int = 12,
         timeout_s: float = 120.0,
+        use_stop: bool = True,
     ) -> None:
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.api_key = api_key
         self._sem = asyncio.Semaphore(max_concurrent)
         self._timeout_s = timeout_s
+        self._use_stop = use_stop
 
     async def generate_batch(
         self,
         conversations: List[List[Dict[str, str]]],
         *,
         temperature: float = 0.7,
-        max_tokens: int = 512,
+        max_tokens: int = 1024,
     ) -> List[GenerationResult]:
         headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
         async with httpx.AsyncClient(base_url=self.base_url, timeout=self._timeout_s) as client:
 
             async def _one(conv: List[Dict[str, str]]) -> GenerationResult:
                 async with self._sem:
-                    r = await client.post(
-                        "/chat/completions",
-                        headers=headers,
-                        json={
-                            "model": self.model,
-                            "messages": conv,
-                            "temperature": temperature,
-                            "max_tokens": max_tokens,
-                            "stop": ["</tool_call>"],
-                        },
-                    )
-                    r.raise_for_status()
+                    body: Dict[str, Any] = {
+                        "model": self.model,
+                        "messages": conv,
+                        "max_tokens": max_tokens,
+                    }
+                    if temperature is not None:
+                        body["temperature"] = temperature
+                    if self._use_stop:
+                        body["stop"] = ["</tool_call>"]
+
+                    for attempt in range(4):
+                        r = await client.post("/chat/completions", headers=headers, json=body)
+                        if r.status_code == 400 and (
+                            "stop" in r.text or "temperature" in r.text or "max_tokens" in r.text
+                        ):
+                            body.pop("stop", None)
+                            body.pop("temperature", None)
+                            if "max_tokens" in body and "max_completion_tokens" in r.text:
+                                body["max_completion_tokens"] = body.pop("max_tokens")
+                            continue
+                        if r.status_code in (429, 500, 502, 503, 504) and attempt < 3:
+                            await asyncio.sleep(2.0 * (attempt + 1))
+                            continue
+                        r.raise_for_status()
+                        break
+
                     d = r.json()
                     txt = d["choices"][0]["message"]["content"] or ""
+                    # Backends that ignore `stop` (e.g. ChatGPT via LiteLLM) can emit several calls per
+                    # turn; keep only the first, exactly as the </tool_call> stop sequence would.
+                    if "</tool_call>" in txt:
+                        txt = txt[: txt.index("</tool_call>") + len("</tool_call>")]
                     if "<tool_call>" in txt and "</tool_call>" not in txt:
                         txt = txt + "</tool_call>"
                     usage = d.get("usage") or {}
@@ -302,6 +331,24 @@ class RolloutEngine:
             if not active:
                 break
 
+            # Guard against context overflow before calling vLLM (preserves 0% silent truncation)
+            max_model_len = getattr(self.generator, "max_model_len", None)
+            count_fn = getattr(self.generator, "count_prompt_tokens", None)
+            if max_model_len and callable(count_fn):
+                safe_active: List[EpisodeRecord] = []
+                budget = max_model_len - max_tokens - 64
+                for ep in active:
+                    if count_fn(ep.messages) >= budget:
+                        ep.done = True
+                        ep.verdict = "CONTEXT_LIMIT"
+                        ep.reward = 0.0
+                        ep.verify_reason = "context_limit_exceeded"
+                    else:
+                        safe_active.append(ep)
+                active = safe_active
+                if not active:
+                    break
+
             t_g = time.perf_counter()
             gens = await self.generator.generate_batch(
                 [ep.messages for ep in active],
@@ -344,6 +391,8 @@ class RolloutEngine:
                             start_line=int(args.get("start_line", args.get("start", 1))),
                             end_line=int(args.get("end_line", args.get("end", 150))),
                         )
+                        if len(out) > 4000:
+                            out = out[:3976] + "\n...[truncated]..."
                         ep.messages.append({"role": "user", "content": f"[read_file output]\n{out}"})
                         return "tool", time.perf_counter() - t0
                     if name == "grep":
@@ -352,6 +401,8 @@ class RolloutEngine:
                             pattern=str(args.get("pattern", "")),
                             path=str(args.get("path", ".")),
                         )
+                        if len(out) > 2500:
+                            out = out[:2476] + "\n...[truncated]..."
                         ep.messages.append({"role": "user", "content": f"[grep output]\n{out}"})
                         return "tool", time.perf_counter() - t0
                     if name == "run_pytest":
