@@ -35,6 +35,7 @@ from env.masking import (
     shift_for_causal_lm,
 )
 from env.rollout import EpisodeRecord, RolloutEngine, SandboxClient, VLLMLocalGenerator
+from env.protocol import MAX_CONTEXT_TOKENS, MAX_TURNS
 
 os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -505,7 +506,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Multi-turn GRPO/DAPO RLVR trainer")
-    parser.add_argument("--base-model", default="models/qwen7b_sft_merged")
+    parser.add_argument("--base-model", default="models/qwen7b_sft_v2_merged")
     parser.add_argument("--tasks", default="data/tasks.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
     parser.add_argument("--run-id", default="grpo_dapo_v1")
@@ -515,9 +516,9 @@ def main() -> None:
     parser.add_argument("--total-steps", type=int, default=150)
     parser.add_argument("--tasks-per-step", type=int, default=4)
     parser.add_argument("--group-size", type=int, default=8)
-    parser.add_argument("--max-turns", type=int, default=6)
-    parser.add_argument("--max-tokens", type=int, default=512)
-    parser.add_argument("--max-seq-len", type=int, default=8192)
+    parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
+    parser.add_argument("--max-tokens", type=int, default=768)
+    parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--lr", type=float, default=5e-6)
     parser.add_argument("--kl-beta", type=float, default=0.04)

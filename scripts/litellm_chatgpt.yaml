@@ -1,0 +1,20 @@
+# LiteLLM proxy that serves a ChatGPT Plus/Pro subscription (Codex backend) as an
+# OpenAI-compatible /v1/chat/completions endpoint. Started by scripts/start_litellm_chatgpt.sh.
+#
+# Known backend behaviour (litellm 1.112.0, llms/chatgpt/responses/transformation.py):
+#   - temperature / top_p / stop are silently dropped (not in the backend's allowed keys).
+#   - LiteLLM prepends the Codex CLI system prompt; our system prompt is sent after it.
+model_list:
+  - model_name: chatgpt/gpt-6.1-sol
+    model_info: { mode: responses }
+    litellm_params: { model: chatgpt/gpt-6.1-sol }
+  - model_name: chatgpt/gpt-6-luna
+    model_info: { mode: responses }
+    litellm_params: { model: chatgpt/gpt-6-luna }
+  # Any other model your plan exposes, e.g. --model chatgpt/<name>
+  - model_name: "chatgpt/*"
+    litellm_params: { model: "chatgpt/*" }
+
+litellm_settings:
+  drop_params: true
+  num_retries: 3

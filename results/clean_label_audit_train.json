@@ -1,0 +1,1010 @@
+{
+  "summary": {
+    "submissions": 67,
+    "by_category": {
+      "preexisting(before=fail)": 26,
+      "fails_after_passes_before": 38,
+      "preexisting(before=error)": 3
+    },
+    "zero_winner_by_category": {
+      "preexisting(before=fail)": 24,
+      "fails_after_passes_before": 37,
+      "preexisting(before=error)": 3
+    },
+    "tasks_with_any_fails_after_passes_before": [
+      "clean__adrienverge__yamllint.8513d9b9__39c878c819",
+      "clean__adrienverge__yamllint.8513d9b9__e81b73c111",
+      "clean__bottlepy__bottle.a8dfef30__492985f463",
+      "clean__bottlepy__bottle.a8dfef30__4b26bd0b84",
+      "clean__bottlepy__bottle.a8dfef30__74fe0b9e1e",
+      "clean__gruns__furl.da386f68__c2b21434a6",
+      "clean__kayak__pypika.1c9646f0__6bc59defe5",
+      "clean__keleshev__schema.24a30457__61cc0bf84d",
+      "clean__mahmoud__boltons.3bfcfdd0__19137c3889",
+      "clean__mahmoud__boltons.3bfcfdd0__2c36795661",
+      "clean__mahmoud__glom.fb3c4e76__3c67866e6d",
+      "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f",
+      "clean__pyasn1__pyasn1.0f07d724__3b85b928ab",
+      "clean__pyasn1__pyasn1.0f07d724__c324055b31",
+      "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f",
+      "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a"
+    ],
+    "per_task": {
+      "clean__Suor__funcy.207a7810__68ef53e7c4": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__Suor__funcy.207a7810__74de6d164c": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__adrienverge__yamllint.8513d9b9__39c878c819": {
+        "fails_after_passes_before": 3
+      },
+      "clean__adrienverge__yamllint.8513d9b9__e81b73c111": {
+        "fails_after_passes_before": 3
+      },
+      "clean__andialbrecht__sqlparse.e57923b3__b511063338": {
+        "preexisting(before=fail)": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__492985f463": {
+        "fails_after_passes_before": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__4b26bd0b84": {
+        "fails_after_passes_before": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__74fe0b9e1e": {
+        "fails_after_passes_before": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__af192c25f2": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__dbader__schedule.82a43db1__b89327e04c": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__gruns__furl.da386f68__c2b21434a6": {
+        "fails_after_passes_before": 3
+      },
+      "clean__kayak__pypika.1c9646f0__6bc59defe5": {
+        "fails_after_passes_before": 3
+      },
+      "clean__kayak__pypika.1c9646f0__b3abdd02b8": {
+        "preexisting(before=error)": 3
+      },
+      "clean__keleshev__schema.24a30457__61cc0bf84d": {
+        "fails_after_passes_before": 3
+      },
+      "clean__keleshev__schema.24a30457__a1032a0247": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__keleshev__schema.24a30457__c57e6c6afa": {
+        "preexisting(before=fail)": 1
+      },
+      "clean__mahmoud__boltons.3bfcfdd0__19137c3889": {
+        "fails_after_passes_before": 3
+      },
+      "clean__mahmoud__boltons.3bfcfdd0__2c36795661": {
+        "fails_after_passes_before": 3
+      },
+      "clean__mahmoud__glom.fb3c4e76__39df58d38f": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__mahmoud__glom.fb3c4e76__3c67866e6d": {
+        "fails_after_passes_before": 3
+      },
+      "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f": {
+        "fails_after_passes_before": 3
+      },
+      "clean__pyasn1__pyasn1.0f07d724__3b85b928ab": {
+        "fails_after_passes_before": 2
+      },
+      "clean__pyasn1__pyasn1.0f07d724__c324055b31": {
+        "fails_after_passes_before": 1
+      },
+      "clean__pyasn1__pyasn1.0f07d724__fd5345d660": {
+        "preexisting(before=fail)": 2
+      },
+      "clean__pyparsing__pyparsing.533adf47__59b167db1b": {
+        "preexisting(before=fail)": 3
+      },
+      "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f": {
+        "fails_after_passes_before": 2,
+        "preexisting(before=fail)": 1
+      },
+      "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a": {
+        "fails_after_passes_before": 3
+      }
+    },
+    "prediff_errors": {},
+    "per_task_with_later": {
+      "clean__Suor__funcy.207a7810__68ef53e7c4": {
+        "preexisting(before=fail) | later=error": 3
+      },
+      "clean__Suor__funcy.207a7810__74de6d164c": {
+        "preexisting(before=fail) | later=pass": 3
+      },
+      "clean__adrienverge__yamllint.8513d9b9__39c878c819": {
+        "fails_after_passes_before | later=error": 3
+      },
+      "clean__adrienverge__yamllint.8513d9b9__e81b73c111": {
+        "fails_after_passes_before | later=error": 3
+      },
+      "clean__andialbrecht__sqlparse.e57923b3__b511063338": {
+        "preexisting(before=fail) | later=fail": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__492985f463": {
+        "fails_after_passes_before | later=fail": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__4b26bd0b84": {
+        "fails_after_passes_before | later=pass": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__74fe0b9e1e": {
+        "fails_after_passes_before | later=fail": 1
+      },
+      "clean__bottlepy__bottle.a8dfef30__af192c25f2": {
+        "preexisting(before=fail) | later=fail": 3
+      },
+      "clean__dbader__schedule.82a43db1__b89327e04c": {
+        "preexisting(before=fail) | later=fail": 2,
+        "preexisting(before=fail) | later=pass": 1
+      },
+      "clean__gruns__furl.da386f68__c2b21434a6": {
+        "fails_after_passes_before | later=fail": 3
+      },
+      "clean__kayak__pypika.1c9646f0__6bc59defe5": {
+        "fails_after_passes_before | later=fail": 3
+      },
+      "clean__kayak__pypika.1c9646f0__b3abdd02b8": {
+        "preexisting(before=error) | later=fail": 3
+      },
+      "clean__keleshev__schema.24a30457__61cc0bf84d": {
+        "fails_after_passes_before | later=fail": 3
+      },
+      "clean__keleshev__schema.24a30457__a1032a0247": {
+        "preexisting(before=fail) | later=fail": 3
+      },
+      "clean__keleshev__schema.24a30457__c57e6c6afa": {
+        "preexisting(before=fail) | later=pass": 1
+      },
+      "clean__mahmoud__boltons.3bfcfdd0__19137c3889": {
+        "fails_after_passes_before | later=fail": 3
+      },
+      "clean__mahmoud__boltons.3bfcfdd0__2c36795661": {
+        "fails_after_passes_before | later=pass": 3
+      },
+      "clean__mahmoud__glom.fb3c4e76__39df58d38f": {
+        "preexisting(before=fail) | later=error": 3
+      },
+      "clean__mahmoud__glom.fb3c4e76__3c67866e6d": {
+        "fails_after_passes_before | later=pass": 3
+      },
+      "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f": {
+        "fails_after_passes_before | later=error": 1,
+        "fails_after_passes_before | later=fail": 2
+      },
+      "clean__pyasn1__pyasn1.0f07d724__3b85b928ab": {
+        "fails_after_passes_before | later=fail": 2
+      },
+      "clean__pyasn1__pyasn1.0f07d724__c324055b31": {
+        "fails_after_passes_before | later=fail": 1
+      },
+      "clean__pyasn1__pyasn1.0f07d724__fd5345d660": {
+        "preexisting(before=fail) | later=fail": 2
+      },
+      "clean__pyparsing__pyparsing.533adf47__59b167db1b": {
+        "preexisting(before=fail) | later=fail": 3
+      },
+      "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f": {
+        "fails_after_passes_before | later=pass": 2,
+        "preexisting(before=fail) | later=fail": 1
+      },
+      "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a": {
+        "fails_after_passes_before | later=fail": 3
+      }
+    }
+  },
+  "submissions": [
+    {
+      "task_id": "clean__Suor__funcy.207a7810__68ef53e7c4",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "=================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:19: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert capture(x=1) == ((), {'x': 1})\nE   AssertionError: assert ((('x', 1),), {}) == ((), {'x': 1})\nE     \nE     At index 0 diff: (('x', 1),) != ()\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "==================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:19: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert capture(x=1) == ((), {'x': 1})\nE   TypeError: test_memoize_distinguishes_positional_pairs_from_keyword_arguments.<locals>.capture() got an unexpected keyword argument 'x'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.03s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ckages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:7: in <module>\n    spec.loader.exec_module(calc)\nfuncy/calc.py:7: in <module>\n    from .decorators import wraps\nE   ImportError: attempted relative import with no known parent package\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.10s\n"
+    },
+    {
+      "task_id": "clean__Suor__funcy.207a7810__74de6d164c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "======= FAILURES ===================================\n_________________ test_cache_preserves_arguments_with_keywords _________________\n/repro_test/test_repro.py:21: in test_cache_preserves_arguments_with_keywords\n    assert capture(1, flag=2) == expected\nE   AssertionError: assert ((1, ('flag',..., {'flag': 2}) == ((1,), {'flag': 2})\nE     \nE     At index 0 diff: (1, ('flag', 2)) != (1,)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_arguments_with_keywords\n1 failed in 0.09s\n",
+      "before": "fail",
+      "before_tail": "          [100%]\n=================================== FAILURES ===================================\n_________________ test_cache_preserves_arguments_with_keywords _________________\n/repro_test/test_repro.py:21: in test_cache_preserves_arguments_with_keywords\n    assert capture(1, flag=2) == expected\nE   TypeError: test_cache_preserves_arguments_with_keywords.<locals>.capture() got an unexpected keyword argument 'flag'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_arguments_with_keywords\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__39c878c819",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "sing_indentation _________________\n/repro_test/test_repro.py:10: in test_nested_flow_sequence_closing_indentation\n    assert problems == [], str(problems)\nE   AssertionError: [6:3: wrong indentation: expected 0 but found 2 (indentation)]\nE   assert [6:3: wrong i...(indentation)] == []\nE     \nE     Left contains one more item: 6:3: wrong indentation: expected 0 but found 2 (indentation)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_nested_flow_sequence_closing_indentation\n1 failed in 0.11s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.07s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "epro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:1: in <module>\n    from yamllint import lint\nE   ImportError: cannot import name 'lint' from 'yamllint' (/workspace/yamllint/__init__.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.08s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__e81b73c111",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "_____ test_nested_mapping_in_sequence ________________________\n/repro_test/test_repro.py:9: in test_nested_mapping_in_sequence\n    assert problems == [], str(problems)\nE   AssertionError: [3:5: found indentation of 4 instead of 2 (indentation)]\nE   assert [3:5: found i...(indentation)] == []\nE     \nE     Left contains one more item: 3:5: found indentation of 4 instead of 2 (indentation)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_nested_mapping_in_sequence - Asserti...\n1 failed in 0.06s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.06s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "o_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:1: in <module>\n    from tests.rules.common import RuleTestCase\nE   ModuleNotFoundError: No module named 'tests.rules.common'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.06s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__af192c25f2",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.16s\n",
+      "before": "fail",
+      "before_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.10s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "pp.error_handler.get(404) is handler\nE   assert None is <test_repro.test_error_direct_registration_accepts_falsey_callable.<locals>.ErrorHandler object at 0xeecb3aaa8d50>\nE    +  where None = <built-in method get of dict object at 0xeecb3aaa8a40>(404)\nE    +    where <built-in method get of dict object at 0xeecb3aaa8a40> = {}.get\nE    +      where {} = <bottle.Bottle object at 0xeecb3ac7cb90>.error_handler\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__dbader__schedule.82a43db1__b89327e04c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ror: assert FrozenDateTime(2010, 1, 6, 13, 30) == FrozenDateTime(2010, 1, 6, 12, 30)\nE    +  where FrozenDateTime(2010, 1, 6, 13, 30) = Every 1 hour at 00:30:00 do <lambda>() (last run: [never], next run: 2010-01-06 13:30:00).next_run\nE    +  and   FrozenDateTime(2010, 1, 6, 12, 30) = <class 'test_repro.test_hourly_at_schedules_upcoming_minute_in_current_hour.<locals>.FrozenDateTime'>(2010, 1, 6, 12, 30)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_schedules_upcoming_minute_in_current_hour\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "         [100%]\n=================================== FAILURES ===================================\n___________ test_hourly_at_schedules_upcoming_minute_in_current_hour ___________\n/repro_test/test_repro.py:12: in test_hourly_at_schedules_upcoming_minute_in_current_hour\n    job = schedule.Job(1).hour.at(':30').do(lambda: None)\nschedule/__init__.py:209: in at\n    assert self.unit == 'days'\nE   AssertionError\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_schedules_upcoming_minute_in_current_hour\n1 failed in 0.02s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "====================\n___________ test_hourly_at_schedules_upcoming_minute_in_current_hour ___________\n/repro_test/test_repro.py:12: in test_hourly_at_schedules_upcoming_minute_in_current_hour\n    job = schedule.Job(1).hour.at(':30').do(lambda: None)\nschedule/__init__.py:659: in do\n    raise ScheduleError(\nE   schedule.ScheduleError: Unable to a add job to schedule. Job is not associated with an scheduler\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_schedules_upcoming_minute_in_current_hour\n1 failed in 0.03s\n"
+    },
+    {
+      "task_id": "clean__gruns__furl.da386f68__c2b21434a6",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "st_prospero_nondefault_port_is_not_removed\n    assert str(url) == 'prospero://archive.example:1525/resource'\nE   AssertionError: assert 'prospero://a...mple/resource' == 'prospero://a...1525/resource'\nE     \nE     - prospero://archive.example:1525/resource\nE     ?                           -----\nE     + prospero://archive.example/resource\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_prospero_uses_registered_default_port\nFAILED ../repro_test/test_repro.py::test_prospero_nondefault_port_is_not_removed\n2 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": "..                                                                       [100%]\n2 passed in 0.04s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "st_prospero_nondefault_port_is_not_removed\n    assert str(url) == 'prospero://archive.example:1525/resource'\nE   AssertionError: assert 'prospero://a...mple/resource' == 'prospero://a...1525/resource'\nE     \nE     - prospero://archive.example:1525/resource\nE     ?                           -----\nE     + prospero://archive.example/resource\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_prospero_uses_registered_default_port\nFAILED ../repro_test/test_repro.py::test_prospero_nondefault_port_is_not_removed\n2 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__6bc59defe5",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "dex_rejects_invalid_index_instead_of_silently_dropping_hint ___\n/repro_test/test_repro.py:12: in test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n    assert rejected, 'Invalid FORCE INDEX input must raise TypeError, not silently omit the index hint'\nE   AssertionError: Invalid FORCE INDEX input must raise TypeError, not silently omit the index hint\nE   assert False\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n1 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.03s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "dex_rejects_invalid_index_instead_of_silently_dropping_hint ___\n/repro_test/test_repro.py:12: in test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n    assert rejected, 'Invalid FORCE INDEX input must raise TypeError, not silently omit the index hint'\nE   AssertionError: Invalid FORCE INDEX input must raise TypeError, not silently omit the index hint\nE   assert False\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n1 failed in 0.04s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__b3abdd02b8",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "_____ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:8: in test_to_yyyymm_preserves_date_argument\n    assert str(query) == 'SELECT toYYYYMM(\"created_at\") FROM \"events\"'\nE   assert 'SELECT toYYY...FROM \"events\"' == 'SELECT toYYY...FROM \"events\"'\nE     \nE     - SELECT toYYYYMM(\"created_at\") FROM \"events\"\nE     ?                 ------------\nE     + SELECT toYYYYMM() FROM \"events\"\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.07s\n",
+      "before": "error",
+      "before_tail": "es.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from pypika.clickhouse.dates_and_times import ToYYYYMM\nE   ImportError: cannot import name 'ToYYYYMM' from 'pypika.clickhouse.dates_and_times' (/workspace/pypika/clickhouse/dates_and_times.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.09s\n",
+      "category": "preexisting(before=error)",
+      "later": "fail",
+      "later_tail": "_____ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:8: in test_to_yyyymm_preserves_date_argument\n    assert str(query) == 'SELECT toYYYYMM(\"created_at\") FROM \"events\"'\nE   assert 'SELECT toYYY...FROM \"events\"' == 'SELECT toYYY...FROM \"events\"'\nE     \nE     - SELECT toYYYYMM(\"created_at\") FROM \"events\"\nE     ?                 ------------\nE     + SELECT toYYYYMM() FROM \"events\"\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__61cc0bf84d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "pectedTypeError: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:8: in test_invalid_value_under_tuple_key_raises_schema_error\n    validator.validate({('section', 'option'): 'not an integer'})\nschema.py:243: in validate\n    k = \"Key %s error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_invalid_value_under_tuple_key_raises_schema_error\n1 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "rror: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:8: in test_invalid_value_under_tuple_key_raises_schema_error\n    validator.validate({('section', 'option'): 'not an integer'})\nschema/__init__.py:488: in validate\n    k = \"Key '%s' error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_invalid_value_under_tuple_key_raises_schema_error\n1 failed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__a1032a0247",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": ": in test_single_choice_root_preserves_schema_metadata\n    assert result == {\nE   AssertionError: assert {'const': 'only'} == {'$id': 'http...le': 'Choice'}\nE     \nE     Omitting 1 identical items, use -vv to show\nE     Right contains 3 more items:\nE     {'$id': 'https://example.com/choice.json',\nE      '$schema': 'http://json-schema.org/draft-07/schema#',\nE      'title': 'Choice'}\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_choice_root_preserves_schema_metadata\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "erves_schema_metadata _______________\n/repro_test/test_repro.py:5: in test_single_choice_root_preserves_schema_metadata\n    result = Schema(Or(\"only\"), name=\"Choice\").json_schema(\"https://example.com/choice.json\")\nschema.py:680: in json_schema\n    return _json_schema(self, True)\nschema.py:542: in _json_schema\n    raise ValueError(\"The main schema must be a dict.\")\nE   ValueError: The main schema must be a dict.\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_choice_root_preserves_schema_metadata\n1 failed in 0.03s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": ": in test_single_choice_root_preserves_schema_metadata\n    assert result == {\nE   AssertionError: assert {'const': 'only'} == {'$id': 'http...le': 'Choice'}\nE     \nE     Omitting 1 identical items, use -vv to show\nE     Right contains 3 more items:\nE     {'$id': 'https://example.com/choice.json',\nE      '$schema': 'http://json-schema.org/draft-07/schema#',\nE      'title': 'Choice'}\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_choice_root_preserves_schema_metadata\n1 failed in 0.04s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__19137c3889",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": " [100%]\n=================================== FAILURES ===================================\n____________ test_multisub_duplicate_patterns_keep_last_replacement ____________\n/repro_test/test_repro.py:10: in test_multisub_duplicate_patterns_keep_last_replacement\n    assert substitutions.sub('cat dog') == 'new hound'\nE   AssertionError: assert 'old hound' == 'new hound'\nE     \nE     - new hound\nE     + old hound\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multisub_duplicate_patterns_keep_last_replacement\n1 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.02s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "================================ FAILURES ===================================\n____________ test_multisub_duplicate_patterns_keep_last_replacement ____________\n/repro_test/test_repro.py:9: in test_multisub_duplicate_patterns_keep_last_replacement\n    substitutions = strutils.MultiSub([('cat', 'old'), ('dog', 'hound'), ('cat', 'new')])\nE   AttributeError: module 'boltons.strutils' has no attribute 'MultiSub'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multisub_duplicate_patterns_keep_last_replacement\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__2c36795661",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "[0] == u'[' and u']' in port_str:\nE   IndexError: string index out of range\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_empty_host_with_port - IndexError: s...\n1 failed, 1 warning in 0.06s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.02s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.03s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__39df58d38f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "0%]\n=================================== FAILURES ===================================\n____________________ test_iter_custom_sentinel_stops_stream ____________________\n/repro_test/test_repro.py:7: in test_iter_custom_sentinel_stops_stream\n    assert list(glom(source, Iter(sentinel=0))) == [1, 2]\nE   assert [1, 2, 0, 3] == [1, 2]\nE     \nE     Left contains 2 more items, first extra item: 0\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_stream - ...\n1 failed in 0.04s\n",
+      "before": "fail",
+      "before_tail": "                                             [100%]\n=================================== FAILURES ===================================\n____________________ test_iter_custom_sentinel_stops_stream ____________________\n/repro_test/test_repro.py:7: in test_iter_custom_sentinel_stops_stream\n    assert list(glom(source, Iter(sentinel=0))) == [1, 2]\nE   TypeError: Iter.__init__() got an unexpected keyword argument 'sentinel'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_stream - ...\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ing test module '/repro_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from glom.stream import Iter\nE   ModuleNotFoundError: No module named 'glom.stream'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.16s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__3c67866e6d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "__ test_globals_does_not_expose_vars_configuration_as_user_state _________\n/repro_test/test_repro.py:6: in test_globals_does_not_expose_vars_configuration_as_user_state\n    assert glom(None, S.globals.defaults, default=0) == 0\nE   assert {} == 0\nE    +  where {} = glom(None, S.globals.defaults, default=0)\nE    +    where S.globals.defaults = S.globals.defaults\nE    +      where S.globals = S.globals\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_globals_does_not_expose_vars_configuration_as_user_state\n1 failed in 0.08s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.07s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                                               [100%]\n=================================== FAILURES ===================================\n______________ test_mapping_must_not_bypass_schema_tag_validation ______________\n/repro_test/test_repro.py:10: in test_mapping_must_not_bypass_schema_tag_validation\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_mapping_must_not_bypass_schema_tag_validation\n1 failed in 0.06s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.06s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:4: in <module>\n    from pyasn1.compat.octets import ints2octs\nE   ModuleNotFoundError: No module named 'pyasn1.compat.octets'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.10s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__c324055b31",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "e(Integer(42), <class 'pyasn1.type.univ.Any'>)\nE    +    where <class 'pyasn1.type.univ.Any'> = univ.Any\n=============================== warnings summary ===============================\npyasn1/type/namedval.py:15\n  /workspace/pyasn1/type/namedval.py:15: DeprecationWarning: invalid escape sequence '\\*'\n    \"\"\"Create named values object.\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_unknown_governing_value_preserves_any\n1 failed, 1 warning in 0.09s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n=============================== warnings summary ===============================\npyasn1/type/namedval.py:15\n  /workspace/pyasn1/type/namedval.py:15: DeprecationWarning: invalid escape sequence '\\*'\n    \"\"\"Create named values object.\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.08s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                       [100%]\n=================================== FAILURES ===================================\n__________________ test_unknown_governing_value_preserves_any __________________\n/repro_test/test_repro.py:8: in test_unknown_governing_value_preserves_any\n    namedtype.NamedType('payload', univ.Any()).definedBy('kind', {1: univ.Integer()}),\nE   AttributeError: 'NamedType' object has no attribute 'definedBy'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_unknown_governing_value_preserves_any\n1 failed in 0.09s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__fd5345d660",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                                        [100%]\n=================================== FAILURES ===================================\n____________ test_generalized_time_rejects_trailing_fractional_zero ____________\n/repro_test/test_repro.py:9: in test_generalized_time_rejects_trailing_fractional_zero\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.08s\n",
+      "before": "fail",
+      "before_tail": "c/cer/encoder.py:125: in __call__\n    return encoder.Encoder.__call__(self, client, defMode, maxChunkSize)\npyasn1/codec/ber/encoder.py:427: in __call__\n    substrate = concreteEncoder.encode(\npyasn1/codec/ber/encoder.py:51: in encode\n    substrate, isConstructed = self.encodeValue(\npyasn1/codec/cer/encoder.py:40: in encodeValue\n    if '+' in octets:\nE   TypeError: a bytes-like object is required, not 'str'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.09s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "                                                        [100%]\n=================================== FAILURES ===================================\n____________ test_generalized_time_rejects_trailing_fractional_zero ____________\n/repro_test/test_repro.py:9: in test_generalized_time_rejects_trailing_fractional_zero\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.09s\n"
+    },
+    {
+      "task_id": "clean__pyparsing__pyparsing.533adf47__59b167db1b",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "__________ test_multiline_quote_with_leading_newline ___________________\n/repro_test/test_repro.py:6: in test_multiline_quote_with_leading_newline\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\npyparsing/core.py:1358: in parse_string\n    raise exc.with_traceback(None)\nE   pyparsing.exceptions.ParseException: Expected string enclosed in '\\n;', found ';'  (at char 1), (line:2, col:1)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multiline_quote_with_leading_newline\n1 failed in 0.29s\n",
+      "before": "fail",
+      "before_tail": "==== FAILURES ===================================\n__________________ test_multiline_quote_with_leading_newline ___________________\n/repro_test/test_repro.py:6: in test_multiline_quote_with_leading_newline\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multiline_quote_with_leading_newline\n1 failed in 0.10s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "==== FAILURES ===================================\n__________________ test_multiline_quote_with_leading_newline ___________________\n/repro_test/test_repro.py:6: in test_multiline_quote_with_leading_newline\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multiline_quote_with_leading_newline\n1 failed in 0.15s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "96\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.\n...[truncated]...",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.12s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.15s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "t call -----------------------------\n1.1\n1.1\n1.0\n1.0\n<?xml version=\"1.0\" encoding=\"UTF-8\"?>\n<gpx version=\"1.0\" creator=\"...\" xmlns:xsi=\"http://www.w3.org/2001/XMLSchema-instance\" xmlns=\"http://www.topografix.com/GPX/1/0\" xsi:schemaLocation=\"http://www.topografix.com/GPX/1/0 http://www.topografix.com/GPX/1/0/gpx.xsd\">\n<name>example name</name>\n<desc>example description</desc>\n<author>example author</author></gpx>\n=============================== warnings summary ===============================\ntest_repro.py::test_gpx_11_fields_regression\ntest_repro.py::test_gpx_11_fields_regres\n...[truncated]...",
+      "before": "pass",
+      "before_tail": "t_repro.py::test_gpx_11_fields_regression\ntest_repro.py::test_gpx_11_fields_regression\n  /workspace/test.py:1930: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.author, 'example author')\n\ntest_repro.py::test_gpx_11_fields_regression\ntest_repro.py::test_gpx_11_fields_regression\n  /workspace/test.py:1931: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(get_dom_node(dom, 'gpx/metadata/author/name').firstChild.nodeValue, 'example author')\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 12 warnings in 0.10s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "___________________\n/repro_test/test_repro.py:14: in test_gpx_11_fields_regression\n    cases = list(matching_tests(suite))\n/repro_test/test_repro.py:11: in matching_tests\n    yield from matching_tests(item)\n/repro_test/test_repro.py:12: in matching_tests\n    elif item._testMethodName == 'test_gpx_11_fields' and item.get_parser_type() != 'lxml':\nE   AttributeError: 'GPXTests' object has no attribute 'get_parser_type'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_gpx_11_fields_regression - Attribute...\n1 failed in 0.14s\n"
+    },
+    {
+      "task_id": "clean__Suor__funcy.207a7810__68ef53e7c4",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "=================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:16: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert capture(x=1) == ((), {'x': 1})\nE   AssertionError: assert ((('x', 1),), {}) == ((), {'x': 1})\nE     \nE     At index 0 diff: (('x', 1),) != ()\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "==================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:16: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert capture(x=1) == ((), {'x': 1})\nE   TypeError: test_memoize_distinguishes_positional_pairs_from_keyword_arguments.<locals>.capture() got an unexpected keyword argument 'x'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.02s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ckages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:7: in <module>\n    spec.loader.exec_module(calc)\nfuncy/calc.py:7: in <module>\n    from .decorators import wraps\nE   ImportError: attempted relative import with no known parent package\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.05s\n"
+    },
+    {
+      "task_id": "clean__Suor__funcy.207a7810__74de6d164c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "====== FAILURES ===================================\n_________________ test_cache_preserves_keyword_call_arguments __________________\n/repro_test/test_repro.py:21: in test_cache_preserves_keyword_call_arguments\n    assert capture(7, scale=3) == expected\nE   AssertionError: assert ((7, ('scale'... {'scale': 3}) == ((7,), {'scale': 3})\nE     \nE     At index 0 diff: (7, ('scale', 3)) != (7,)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_keyword_call_arguments\n1 failed in 0.05s\n",
+      "before": "fail",
+      "before_tail": "           [100%]\n=================================== FAILURES ===================================\n_________________ test_cache_preserves_keyword_call_arguments __________________\n/repro_test/test_repro.py:21: in test_cache_preserves_keyword_call_arguments\n    assert capture(7, scale=3) == expected\nE   TypeError: test_cache_preserves_keyword_call_arguments.<locals>.capture() got an unexpected keyword argument 'scale'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_keyword_call_arguments\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.05s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__39c878c819",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "______\n/repro_test/test_repro.py:10: in test_explicit_key_without_value\n    assert list(lint(source, config)) == []\nyamllint/__init__.py:80: in _lint\n    for problem in get_costemic_problems(buffer, conf):\nyamllint/__init__.py:49: in get_costemic_problems\n    for problem in rule.check(rule_conf,\nyamllint/rules/indentation.py:123: in check\n    assert context['stack'][-1].type in (MAP, B_SEQ, F_SEQ)\nE   AssertionError\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_explicit_key_without_value - Asserti...\n1 failed in 0.07s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.07s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "epro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from yamllint import lint\nE   ImportError: cannot import name 'lint' from 'yamllint' (/workspace/yamllint/__init__.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.08s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__e81b73c111",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "  self.fail(msg)\n/usr/local/lib/python3.11/unittest/case.py:703: in fail\n    raise self.failureException(msg)\nE   AssertionError: Lists differ: [3:5: found indentation of 4 instead of 2 (indentation)] != []\nE   \nE   First list contains 1 additional elements.\nE   First extra element 0:\nE   3:5: found indentation of 4 instead of 2 (indentation)\nE   \nE   - [3:5: found indentation of 4 instead of 2 (indentation)]\nE   + []\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_compact_sequence_mapping_nested_value\n1 failed in 0.10s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.07s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "o_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:1: in <module>\n    from tests.rules.common import RuleTestCase\nE   ModuleNotFoundError: No module named 'tests.rules.common'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.05s\n"
+    },
+    {
+      "task_id": "clean__andialbrecht__sqlparse.e57923b3__b511063338",
+      "rollout_idx": 0,
+      "zero_winner_task": false,
+      "after": "fail",
+      "after_tail": "_____ test_reindent_preserves_existing_line_break_before_keyword __________\n/repro_test/test_repro.py:16: in test_reindent_preserves_existing_line_break_before_keyword\n    assert str(statement) == 'SELECT *\\nFROM table_name'\nE   AssertionError: assert 'SELECT *FROM table_name' == 'SELECT *\\nFROM table_name'\nE     \nE     - SELECT *\nE     - FROM table_name\nE     + SELECT *FROM table_name\nE     ? ++++++++\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_reindent_preserves_existing_line_break_before_keyword\n1 failed in 0.05s\n",
+      "before": "fail",
+      "before_tail": "_____ test_reindent_preserves_existing_line_break_before_keyword __________\n/repro_test/test_repro.py:16: in test_reindent_preserves_existing_line_break_before_keyword\n    assert str(statement) == 'SELECT *\\nFROM table_name'\nE   AssertionError: assert 'SELECT *FROM table_name' == 'SELECT *\\nFROM table_name'\nE     \nE     - SELECT *\nE     - FROM table_name\nE     + SELECT *FROM table_name\nE     ? ++++++++\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_reindent_preserves_existing_line_break_before_keyword\n1 failed in 0.06s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "_____ test_reindent_preserves_existing_line_break_before_keyword __________\n/repro_test/test_repro.py:16: in test_reindent_preserves_existing_line_break_before_keyword\n    assert str(statement) == 'SELECT *\\nFROM table_name'\nE   AssertionError: assert 'SELECT *FROM table_name' == 'SELECT *\\nFROM table_name'\nE     \nE     - SELECT *\nE     - FROM table_name\nE     + SELECT *FROM table_name\nE     ? ++++++++\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_reindent_preserves_existing_line_break_before_keyword\n1 failed in 0.05s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__492985f463",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "s, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_after_request_observes_internal_server_error_status\n1 failed, 2 warnings in 0.11s\n",
+      "before": "pass",
+      "before_tail": "==========\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 2 warnings in 0.09s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                       [100%]\n=================================== FAILURES ===================================\n___________ test_after_request_observes_internal_server_error_status ___________\n/repro_test/test_repro.py:36: in test_after_request_observes_internal_server_error_status\n    assert observed == [500]\nE   assert [200] == [500]\nE     \nE     At index 0 diff: 200 != 500\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_after_request_observes_internal_server_error_status\n1 failed in 0.09s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__74fe0b9e1e",
+      "rollout_idx": 0,
+      "zero_winner_task": false,
+      "after": "fail",
+      "after_tail": "l.utils, functools, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:38\n  /workspace/bottle.py:38: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_route_repr_with_empty_closure_cell\n1 failed, 2 warnings in 0.15s\n",
+      "before": "pass",
+      "before_tail": "==========\nbottle.py:38\n  /workspace/bottle.py:38: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:38\n  /workspace/bottle.py:38: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 2 warnings in 0.08s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "============================= FAILURES ===================================\n___________________ test_route_repr_with_empty_closure_cell ____________________\n/repro_test/test_repro.py:25: in test_route_repr_with_empty_closure_cell\n    route = bottle.Route(None, '/example', 'GET', callback)\nbottle.py:524: in __init__\n    self.config = app.config._make_overlay()\nE   AttributeError: 'NoneType' object has no attribute 'config'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_route_repr_with_empty_closure_cell\n1 failed in 0.13s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__af192c25f2",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.10s\n",
+      "before": "fail",
+      "before_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.12s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "71b7b80>(500)\nE    +    where <built-in method get of dict object at 0xf09e771b7b80> = {404: <test_repro.test_error_direct_registration_accepts_falsey_callable.<locals>.ErrorHandler object at 0xf09e771b7850>}.get\nE    +      where {404: <test_repro.test_error_direct_registration_accepts_falsey_callable.<locals>.ErrorHandler object at 0xf09e771b7850>} = <bottle.Bottle object at 0xf09e77567750>.error_handler\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__dbader__schedule.82a43db1__b89327e04c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "FrozenDatetime(2010, 1, 6, 13, 30) == FrozenDatetime(2010, 1, 6, 12, 30)\nE    +  where FrozenDatetime(2010, 1, 6, 13, 30) = Every 1 hour at 00:30:00 do <lambda>() (last run: [never], next run: 2010-01-06 13:30:00).next_run\nE    +  and   FrozenDatetime(2010, 1, 6, 12, 30) = <class 'test_repro.test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead.<locals>.FrozenDatetime'>(2010, 1, 6, 12, 30)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "]\n=================================== FAILURES ===================================\n________ test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead ________\n/repro_test/test_repro.py:13: in test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead\n    job = scheduler.every().hour.at(':30').do(lambda: None)\nschedule/__init__.py:209: in at\n    assert self.unit == 'days'\nE   AssertionError\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead\n1 failed in 0.03s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "_when_minute_is_still_ahead\n    job = scheduler.every().hour.at(':30').do(lambda: None)\nschedule/__init__.py:657: in do\n    self._schedule_next_run()\nschedule/__init__.py:717: in _schedule_next_run\n    now = datetime.datetime.now(self.at_time_zone)\nE   TypeError: test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead.<locals>.FrozenDatetime.now() takes 1 positional argument but 2 were given\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_runs_in_current_hour_when_minute_is_still_ahead\n1 failed in 0.03s\n"
+    },
+    {
+      "task_id": "clean__gruns__furl.da386f68__c2b21434a6",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "____________\n/repro_test/test_repro.py:11: in test_prospero_nondefault_port_is_preserved\n    assert furl(url).url == url\nE   AssertionError: assert 'prospero://e....com/resource' == 'prospero://e...1525/resource'\nE     \nE     - prospero://example.com:1525/resource\nE     ?                       -----\nE     + prospero://example.com/resource\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_prospero_default_port - AssertionErr...\nFAILED ../repro_test/test_repro.py::test_prospero_nondefault_port_is_preserved\n2 failed in 0.04s\n",
+      "before": "pass",
+      "before_tail": "..                                                                       [100%]\n2 passed in 0.04s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "____________\n/repro_test/test_repro.py:11: in test_prospero_nondefault_port_is_preserved\n    assert furl(url).url == url\nE   AssertionError: assert 'prospero://e....com/resource' == 'prospero://e...1525/resource'\nE     \nE     - prospero://example.com:1525/resource\nE     ?                       -----\nE     + prospero://example.com/resource\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_prospero_default_port - AssertionErr...\nFAILED ../repro_test/test_repro.py::test_prospero_nondefault_port_is_preserved\n2 failed in 0.05s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__6bc59defe5",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                     [100%]\n=================================== FAILURES ===================================\n___ test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint ___\n/repro_test/test_repro.py:7: in test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n    with pytest.raises(TypeError):\nE   Failed: DID NOT RAISE <class 'TypeError'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n1 failed in 0.05s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.03s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                     [100%]\n=================================== FAILURES ===================================\n___ test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint ___\n/repro_test/test_repro.py:7: in test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n    with pytest.raises(TypeError):\nE   Failed: DID NOT RAISE <class 'TypeError'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_dropping_hint\n1 failed in 0.05s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__b3abdd02b8",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "\n=================================== FAILURES ===================================\n____________________ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:6: in test_to_yyyymm_preserves_date_argument\n    assert ToYYYYMM(Field('created')).get_sql() == 'toYYYYMM(created)'\nE   AssertionError: assert 'toYYYYMM()' == 'toYYYYMM(created)'\nE     \nE     - toYYYYMM(created)\nE     + toYYYYMM()\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.05s\n",
+      "before": "error",
+      "before_tail": "es.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from pypika.clickhouse.dates_and_times import ToYYYYMM\nE   ImportError: cannot import name 'ToYYYYMM' from 'pypika.clickhouse.dates_and_times' (/workspace/pypika/clickhouse/dates_and_times.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.08s\n",
+      "category": "preexisting(before=error)",
+      "later": "fail",
+      "later_tail": "\n=================================== FAILURES ===================================\n____________________ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:6: in test_to_yyyymm_preserves_date_argument\n    assert ToYYYYMM(Field('created')).get_sql() == 'toYYYYMM(created)'\nE   AssertionError: assert 'toYYYYMM()' == 'toYYYYMM(created)'\nE     \nE     - toYYYYMM(created)\nE     + toYYYYMM()\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.10s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__61cc0bf84d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "E   schema.SchemaUnexpectedTypeError: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:8: in test_tuple_key_value_validation_raises_schema_error\n    validator.validate({(1, 2): 'not an integer'})\nschema.py:243: in validate\n    k = \"Key %s error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tuple_key_value_validation_raises_schema_error\n1 failed in 0.02s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "SchemaUnexpectedTypeError: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:8: in test_tuple_key_value_validation_raises_schema_error\n    validator.validate({(1, 2): 'not an integer'})\nschema/__init__.py:488: in validate\n    k = \"Key '%s' error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tuple_key_value_validation_raises_schema_error\n1 failed in 0.04s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__a1032a0247",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "epro_test/test_repro.py:6: in test_single_value_or_root_has_document_metadata\n    assert result == {\nE   AssertionError: assert {'const': 'only'} == {'$id': 'urn:...le': 'Choice'}\nE     \nE     Omitting 1 identical items, use -vv to show\nE     Right contains 3 more items:\nE     {'$id': 'urn:choice',\nE      '$schema': 'http://json-schema.org/draft-07/schema#',\nE      'title': 'Choice'}\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_value_or_root_has_document_metadata\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "st_single_value_or_root_has_document_metadata ________________\n/repro_test/test_repro.py:5: in test_single_value_or_root_has_document_metadata\n    result = Schema(Or(\"only\"), name=\"Choice\").json_schema(\"urn:choice\")\nschema.py:680: in json_schema\n    return _json_schema(self, True)\nschema.py:542: in _json_schema\n    raise ValueError(\"The main schema must be a dict.\")\nE   ValueError: The main schema must be a dict.\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_value_or_root_has_document_metadata\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "epro_test/test_repro.py:6: in test_single_value_or_root_has_document_metadata\n    assert result == {\nE   AssertionError: assert {'const': 'only'} == {'$id': 'urn:...le': 'Choice'}\nE     \nE     Omitting 1 identical items, use -vv to show\nE     Right contains 3 more items:\nE     {'$id': 'urn:choice',\nE      '$schema': 'http://json-schema.org/draft-07/schema#',\nE      'title': 'Choice'}\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_value_or_root_has_document_metadata\n1 failed in 0.04s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__c57e6c6afa",
+      "rollout_idx": 0,
+      "zero_winner_task": false,
+      "after": "fail",
+      "after_tail": "ndling of the above exception, another exception occurred:\n/repro_test/test_repro.py:7: in test_regex_rejects_tuple_with_schema_error\n    Regex('foo').validate(data)\nschema.py:79: in validate\n    raise SchemaError('%r should have a buffer interface' % data, e)\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_regex_rejects_tuple_with_schema_error[data0]\nFAILED ../repro_test/test_repro.py::test_regex_rejects_tuple_with_schema_error[data1]\n2 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "t, got 'tuple'\n______________ test_regex_rejects_tuple_with_schema_error[data1] _______________\n/repro_test/test_repro.py:7: in test_regex_rejects_tuple_with_schema_error\n    Regex('foo').validate(data)\nschema.py:73: in validate\n    if self._pattern.search(data):\nE   TypeError: expected string or bytes-like object, got 'tuple'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_regex_rejects_tuple_with_schema_error[data0]\nFAILED ../repro_test/test_repro.py::test_regex_rejects_tuple_with_schema_error[data1]\n2 failed in 0.03s\n",
+      "category": "preexisting(before=fail)",
+      "later": "pass",
+      "later_tail": "..                                                                       [100%]\n2 passed in 0.01s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__19137c3889",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                              [100%]\n=================================== FAILURES ===================================\n________________ test_duplicate_patterns_keep_last_replacement _________________\n/repro_test/test_repro.py:9: in test_duplicate_patterns_keep_last_replacement\n    assert sub.sub('cat dog') == 'new hound'\nE   AssertionError: assert 'old hound' == 'new hound'\nE     \nE     - new hound\nE     + old hound\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_duplicate_patterns_keep_last_replacement\n1 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.04s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                  [100%]\n=================================== FAILURES ===================================\n________________ test_duplicate_patterns_keep_last_replacement _________________\n/repro_test/test_repro.py:8: in test_duplicate_patterns_keep_last_replacement\n    sub = strutils.MultiSub([('cat', 'old'), ('dog', 'hound'), ('cat', 'new')])\nE   AttributeError: module 'boltons.strutils' has no attribute 'MultiSub'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_duplicate_patterns_keep_last_replacement\n1 failed in 0.04s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__2c36795661",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "[0] == u'[' and u']' in port_str:\nE   IndexError: string index out of range\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_empty_host_with_port - IndexError: s...\n1 failed, 1 warning in 0.04s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.03s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__39df58d38f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                              [100%]\n=================================== FAILURES ===================================\n__________________ test_iter_custom_sentinel_stops_iteration ___________________\n/repro_test/test_repro.py:8: in test_iter_custom_sentinel_stops_iteration\n    assert result == [1]\nE   assert [1, None, 2] == [1]\nE     \nE     Left contains 2 more items, first extra item: None\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_iteration\n1 failed in 0.04s\n",
+      "before": "fail",
+      "before_tail": "                                                  [100%]\n=================================== FAILURES ===================================\n__________________ test_iter_custom_sentinel_stops_iteration ___________________\n/repro_test/test_repro.py:7: in test_iter_custom_sentinel_stops_iteration\n    result = list(glom(source, Iter(sentinel=None)))\nE   TypeError: Iter.__init__() got an unexpected keyword argument 'sentinel'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_iteration\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ing test module '/repro_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from glom.stream import Iter\nE   ModuleNotFoundError: No module named 'glom.stream'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.23s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__3c67866e6d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "st/test_repro.py:6: in test_globals_defaults_name_starts_unset\n    assert glom(None, Coalesce(S.globals.defaults, default=42)) == 42\nE   assert {} == 42\nE    +  where {} = glom(None, Coalesce(S.globals.defaults, default=42))\nE    +    where Coalesce(S.globals.defaults, default=42) = Coalesce(S.globals.defaults, default=42)\nE    +      where S.globals.defaults = S.globals.defaults\nE    +        where S.globals = S.globals\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_globals_defaults_name_starts_unset\n1 failed in 0.09s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.10s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                                                [100%]\n=================================== FAILURES ===================================\n______________ test_tag_map_does_not_override_spec_tag_validation ______________\n/repro_test/test_repro.py:9: in test_tag_map_does_not_override_spec_tag_validation\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tag_map_does_not_override_spec_tag_validation\n1 failed in 0.06s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.06s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                                                [100%]\n=================================== FAILURES ===================================\n______________ test_tag_map_does_not_override_spec_tag_validation ______________\n/repro_test/test_repro.py:9: in test_tag_map_does_not_override_spec_tag_validation\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tag_map_does_not_override_spec_tag_validation\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__3b85b928ab",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": " FAILURES ===================================\n_________________ test_bitstring_preserves_hex_conversion_api __________________\n/repro_test/test_repro.py:7: in test_bitstring_preserves_hex_conversion_api\n    assert callable(convert), 'BitString.toHexString public conversion API was removed'\nE   AssertionError: BitString.toHexString public conversion API was removed\nE   assert False\nE    +  where False = callable(None)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_bitstring_preserves_hex_conversion_api\n1 failed in 0.04s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.03s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": " FAILURES ===================================\n_________________ test_bitstring_preserves_hex_conversion_api __________________\n/repro_test/test_repro.py:7: in test_bitstring_preserves_hex_conversion_api\n    assert callable(convert), 'BitString.toHexString public conversion API was removed'\nE   AssertionError: BitString.toHexString public conversion API was removed\nE   assert False\nE    +  where False = callable(None)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_bitstring_preserves_hex_conversion_api\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__fd5345d660",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                                        [100%]\n=================================== FAILURES ===================================\n____________ test_generalized_time_rejects_trailing_fractional_zero ____________\n/repro_test/test_repro.py:9: in test_generalized_time_rejects_trailing_fractional_zero\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.08s\n",
+      "before": "fail",
+      "before_tail": "c/cer/encoder.py:125: in __call__\n    return encoder.Encoder.__call__(self, client, defMode, maxChunkSize)\npyasn1/codec/ber/encoder.py:427: in __call__\n    substrate = concreteEncoder.encode(\npyasn1/codec/ber/encoder.py:51: in encode\n    substrate, isConstructed = self.encodeValue(\npyasn1/codec/cer/encoder.py:40: in encodeValue\n    if '+' in octets:\nE   TypeError: a bytes-like object is required, not 'str'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.07s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "                                                        [100%]\n=================================== FAILURES ===================================\n____________ test_generalized_time_rejects_trailing_fractional_zero ____________\n/repro_test/test_repro.py:9: in test_generalized_time_rejects_trailing_fractional_zero\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_generalized_time_rejects_trailing_fractional_zero\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__pyparsing__pyparsing.533adf47__59b167db1b",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "eserves_leading_newline_delimiter ____________\n/repro_test/test_repro.py:6: in test_quoted_string_preserves_leading_newline_delimiter\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\npyparsing/core.py:1358: in parse_string\n    raise exc.with_traceback(None)\nE   pyparsing.exceptions.ParseException: Expected string enclosed in '\\n;', found ';'  (at char 1), (line:2, col:1)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_preserves_leading_newline_delimiter\n1 failed in 0.12s\n",
+      "before": "fail",
+      "before_tail": "=======================\n____________ test_quoted_string_preserves_leading_newline_delimiter ____________\n/repro_test/test_repro.py:6: in test_quoted_string_preserves_leading_newline_delimiter\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_preserves_leading_newline_delimiter\n1 failed in 0.12s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "=======================\n____________ test_quoted_string_preserves_leading_newline_delimiter ____________\n/repro_test/test_repro.py:6: in test_quoted_string_preserves_leading_newline_delimiter\n    assert parser.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_preserves_leading_newline_delimiter\n1 failed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "8332183116367\n2.475232256601139\n4.253155591071979\n4.253155591071979\n5.039066653962713\n5.8240233410166935\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n14.080202214317442\n16.41499657199811\n21.057070763915338\n24.97122684337671\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325\n...[truncated]...",
+      "before": "fail",
+      "before_tail": ".py:3448: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(207343, gpx2.tracks[0].segments[0].points[0].time.microsecond) # type: ignore\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::GPXTests::test_gpx_10_fields - OSError: [...\nFAILED ../repro_test/test_repro.py::GPXTests::test_gpx_11_fields - OSError: [...\nFAILED ../repro_test/test_repro.py::GPXTests::test_ignore_maximums_for_max_speed\n3 failed, 133 passed, 1 warning in 0.97s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": " [Errno 30] Read-only file system: 'test_files/validation_gpx10.gpx'\n_________________________ GPXTests.test_gpx_11_fields __________________________\ntest.py:2638: in test_gpx_11_fields\n    with open('test_files/validation_gpx11.gpx', 'w') as f:\nE   OSError: [Errno 30] Read-only file system: 'test_files/validation_gpx11.gpx'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::GPXTests::test_gpx_10_fields - OSError: [...\nFAILED ../repro_test/test_repro.py::GPXTests::test_gpx_11_fields - OSError: [...\n2 failed, 142 passed in 0.95s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "n\ntest_repro.py::test_gpx_11_field_roundtrip_regression\n  /workspace/test.py:1931: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.name, 'example name')\n\ntest_repro.py::test_gpx_11_field_roundtrip_regression\n  /workspace/test.py:1932: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(get_dom_node(dom, 'gpx/metadata/name').firstChild.nodeValue, 'example name')\n\ntest_repro.py::test_gpx_11_field_roundtrip_regression\n  /workspace/test.py:1934: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.descri\n...[truncated]...",
+      "before": "pass",
+      "before_tail": "rip_regression\ntest_repro.py::test_gpx_11_field_roundtrip_regression\n  /workspace/test.py:1930: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.author, 'example author')\n\ntest_repro.py::test_gpx_11_field_roundtrip_regression\ntest_repro.py::test_gpx_11_field_roundtrip_regression\n  /workspace/test.py:1931: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(get_dom_node(dom, 'gpx/metadata/author/name').firstChild.nodeValue, 'example author')\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 12 warnings in 0.09s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                        [100%]\n=================================== FAILURES ===================================\n____________________ test_gpx_11_field_roundtrip_regression ____________________\n/repro_test/test_repro.py:6: in test_gpx_11_field_roundtrip_regression\n    class RoundtripCase(unittest.TestCase, project_tests.AbstractTests):\nE   AttributeError: module 'test' has no attribute 'AbstractTests'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_gpx_11_field_roundtrip_regression - ...\n1 failed in 0.12s\n"
+    },
+    {
+      "task_id": "clean__Suor__funcy.207a7810__68ef53e7c4",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:19: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert describe(x=1) == ((), {'x': 1})\nE   AssertionError: assert ((('x', 1),), {}) == ((), {'x': 1})\nE     \nE     At index 0 diff: (('x', 1),) != ()\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "================================\n______ test_memoize_distinguishes_positional_pairs_from_keyword_arguments ______\n/repro_test/test_repro.py:19: in test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n    assert describe(x=1) == ((), {'x': 1})\nE   TypeError: test_memoize_distinguishes_positional_pairs_from_keyword_arguments.<locals>.describe() got an unexpected keyword argument 'x'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_memoize_distinguishes_positional_pairs_from_keyword_arguments\n1 failed in 0.02s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ckages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:7: in <module>\n    spec.loader.exec_module(calc)\nfuncy/calc.py:7: in <module>\n    from .decorators import wraps\nE   ImportError: attempted relative import with no known parent package\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.08s\n"
+    },
+    {
+      "task_id": "clean__Suor__funcy.207a7810__74de6d164c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": " FAILURES ===================================\n_________________ test_cache_preserves_arguments_with_keywords _________________\n/repro_test/test_repro.py:21: in test_cache_preserves_arguments_with_keywords\n    assert capture(10, scale=2) == expected\nE   AssertionError: assert ((10, ('scale... {'scale': 2}) == ((10,), {'scale': 2})\nE     \nE     At index 0 diff: (10, ('scale', 2)) != (10,)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_arguments_with_keywords\n1 failed in 0.03s\n",
+      "before": "fail",
+      "before_tail": "       [100%]\n=================================== FAILURES ===================================\n_________________ test_cache_preserves_arguments_with_keywords _________________\n/repro_test/test_repro.py:21: in test_cache_preserves_arguments_with_keywords\n    assert capture(10, scale=2) == expected\nE   TypeError: test_cache_preserves_arguments_with_keywords.<locals>.capture() got an unexpected keyword argument 'scale'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_cache_preserves_arguments_with_keywords\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__39c878c819",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "== FAILURES ===================================\n_______________ test_nested_flow_collection_closing_indentation ________________\n/repro_test/test_repro.py:11: in test_nested_flow_collection_closing_indentation\n    assert problems == []\nE   assert [5:3: wrong i...(indentation)] == []\nE     \nE     Left contains one more item: 5:3: wrong indentation: expected 0 but found 2 (indentation)\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_nested_flow_collection_closing_indentation\n1 failed in 0.07s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.06s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "epro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from yamllint import lint\nE   ImportError: cannot import name 'lint' from 'yamllint' (/workspace/yamllint/__init__.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.12s\n"
+    },
+    {
+      "task_id": "clean__adrienverge__yamllint.8513d9b9__e81b73c111",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "/rules/common.py:45: in check\n    self.assertEqual(real_problems, expected_problems)\nE   AssertionError: Lists differ: [3:5: found indentation of 4 instead of 2 (indentation)] != []\nE   \nE   First list contains 1 additional elements.\nE   First extra element 0:\nE   3:5: found indentation of 4 instead of 2 (indentation)\nE   \nE   - [3:5: found indentation of 4 instead of 2 (indentation)]\nE   + []\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::TestCompactSequenceMapping::test_nested_mapping_under_sequence_item\n1 failed in 0.08s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.07s\n",
+      "category": "fails_after_passes_before",
+      "later": "error",
+      "later_tail": "o_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:1: in <module>\n    from tests.rules.common import RuleTestCase\nE   ModuleNotFoundError: No module named 'tests.rules.common'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.09s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__4b26bd0b84",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": " hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_after_request_runs_when_before_request_short_circuits\n1 failed, 2 warnings in 0.10s\n",
+      "before": "pass",
+      "before_tail": "==========\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: 'cgi' is deprecated and slated for removal in Python 3.13\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 2 warnings in 0.09s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__bottlepy__bottle.a8dfef30__af192c25f2",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.09s\n",
+      "before": "fail",
+      "before_tail": "ols, hmac, imp, itertools, mimetypes,\\\n\nbottle.py:72\n  /workspace/bottle.py:72: DeprecationWarning: the imp module is deprecated in favour of importlib and slated for removal in Python 3.12; see the module's documentation for alternative uses\n    import base64, cgi, email.utils, functools, hmac, imp, itertools, mimetypes,\\\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed, 2 warnings in 0.11s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "pp.error_handler.get(500) is handler\nE   assert None is <test_repro.test_error_direct_registration_accepts_falsey_callable.<locals>.ErrorHandler object at 0xe7368d967b10>\nE    +  where None = <built-in method get of dict object at 0xe7368d967d40>(500)\nE    +    where <built-in method get of dict object at 0xe7368d967d40> = {}.get\nE    +      where {} = <bottle.Bottle object at 0xe7368daf6850>.error_handler\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_error_direct_registration_accepts_falsey_callable\n1 failed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__dbader__schedule.82a43db1__b89327e04c",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ssert FrozenDateTime(2010, 1, 6, 13, 30) == FrozenDateTime(2010, 1, 6, 12, 30)\nE    +  where FrozenDateTime(2010, 1, 6, 13, 30) = Every 1 hour at 00:30:00 do <lambda>() (last run: [never], next run: 2010-01-06 13:30:00).next_run\nE    +  and   FrozenDateTime(2010, 1, 6, 12, 30) = <class 'test_repro.test_hourly_at_runs_in_current_hour_when_minute_is_upcoming.<locals>.FrozenDateTime'>(2010, 1, 6, 12, 30)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_runs_in_current_hour_when_minute_is_upcoming\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "============================= FAILURES ===================================\n_________ test_hourly_at_runs_in_current_hour_when_minute_is_upcoming __________\n/repro_test/test_repro.py:14: in test_hourly_at_runs_in_current_hour_when_minute_is_upcoming\n    job = scheduler.every().hour.at(':30').do(lambda: calls.append(True))\nschedule/__init__.py:209: in at\n    assert self.unit == 'days'\nE   AssertionError\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_hourly_at_runs_in_current_hour_when_minute_is_upcoming\n1 failed in 0.02s\n",
+      "category": "preexisting(before=fail)",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.01s\n"
+    },
+    {
+      "task_id": "clean__gruns__furl.da386f68__c2b21434a6",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "repro.py:11: in test_rtspu_nondefault_port_is_preserved\n    assert str(url) == 'rtspu://media.example.com:5005/stream'\nE   AssertionError: assert 'rtspu://medi...le.com/stream' == 'rtspu://medi...m:5005/stream'\nE     \nE     - rtspu://media.example.com:5005/stream\nE     ?                          -----\nE     + rtspu://media.example.com/stream\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_rtspu_default_port_regression - Asse...\nFAILED ../repro_test/test_repro.py::test_rtspu_nondefault_port_is_preserved\n2 failed in 0.06s\n",
+      "before": "pass",
+      "before_tail": "..                                                                       [100%]\n2 passed in 0.05s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "repro.py:11: in test_rtspu_nondefault_port_is_preserved\n    assert str(url) == 'rtspu://media.example.com:5005/stream'\nE   AssertionError: assert 'rtspu://medi...le.com/stream' == 'rtspu://medi...m:5005/stream'\nE     \nE     - rtspu://media.example.com:5005/stream\nE     ?                          -----\nE     + rtspu://media.example.com/stream\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_rtspu_default_port_regression - Asse...\nFAILED ../repro_test/test_repro.py::test_rtspu_nondefault_port_is_preserved\n2 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__6bc59defe5",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "============================= FAILURES ===================================\n___ test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint ___\n/repro_test/test_repro.py:7: in test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint\n    with pytest.raises(TypeError, match='No proper index provided for FORCE INDEX'):\nE   Failed: DID NOT RAISE <class 'TypeError'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint\n1 failed in 0.06s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.04s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "============================= FAILURES ===================================\n___ test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint ___\n/repro_test/test_repro.py:7: in test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint\n    with pytest.raises(TypeError, match='No proper index provided for FORCE INDEX'):\nE   Failed: DID NOT RAISE <class 'TypeError'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_force_index_rejects_invalid_index_instead_of_silently_omitting_hint\n1 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__kayak__pypika.1c9646f0__b3abdd02b8",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "\n=================================== FAILURES ===================================\n____________________ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:6: in test_to_yyyymm_preserves_date_argument\n    assert ToYYYYMM(Field('created')).get_sql() == 'toYYYYMM(created)'\nE   AssertionError: assert 'toYYYYMM()' == 'toYYYYMM(created)'\nE     \nE     - toYYYYMM(created)\nE     + toYYYYMM()\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.04s\n",
+      "before": "error",
+      "before_tail": "es.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from pypika.clickhouse.dates_and_times import ToYYYYMM\nE   ImportError: cannot import name 'ToYYYYMM' from 'pypika.clickhouse.dates_and_times' (/workspace/pypika/clickhouse/dates_and_times.py)\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.08s\n",
+      "category": "preexisting(before=error)",
+      "later": "fail",
+      "later_tail": "\n=================================== FAILURES ===================================\n____________________ test_to_yyyymm_preserves_date_argument ____________________\n/repro_test/test_repro.py:6: in test_to_yyyymm_preserves_date_argument\n    assert ToYYYYMM(Field('created')).get_sql() == 'toYYYYMM(created)'\nE   AssertionError: assert 'toYYYYMM()' == 'toYYYYMM(created)'\nE     \nE     - toYYYYMM(created)\nE     + toYYYYMM()\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_to_yyyymm_preserves_date_argument - ...\n1 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__61cc0bf84d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ma.SchemaUnexpectedTypeError: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:9: in test_invalid_value_for_tuple_key_reports_schema_error\n    validator.validate({('a', 'b'): 'not an integer'})\nschema.py:243: in validate\n    k = \"Key %s error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_invalid_value_for_tuple_key_reports_schema_error\n1 failed in 0.02s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.01s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "expectedTypeError: 'not an integer' should be instance of 'int'\n\nDuring handling of the above exception, another exception occurred:\n/repro_test/test_repro.py:9: in test_invalid_value_for_tuple_key_reports_schema_error\n    validator.validate({('a', 'b'): 'not an integer'})\nschema/__init__.py:488: in validate\n    k = \"Key '%s' error:\" % nkey\nE   TypeError: not all arguments converted during string formatting\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_invalid_value_for_tuple_key_reports_schema_error\n1 failed in 0.06s\n"
+    },
+    {
+      "task_id": "clean__keleshev__schema.24a30457__a1032a0247",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "_root_includes_document_metadata ____________\n/repro_test/test_repro.py:7: in test_single_literal_or_root_includes_document_metadata\n    assert result.get('$id') == 'urn:test:root'\nE   AssertionError: assert None == 'urn:test:root'\nE    +  where None = <built-in method get of dict object at 0xf7cf8835e1c0>('$id')\nE    +    where <built-in method get of dict object at 0xf7cf8835e1c0> = {'const': 'only'}.get\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_literal_or_root_includes_document_metadata\n1 failed in 0.02s\n",
+      "before": "fail",
+      "before_tail": "ngle_literal_or_root_includes_document_metadata ____________\n/repro_test/test_repro.py:5: in test_single_literal_or_root_includes_document_metadata\n    result = Schema(Or('only')).json_schema('urn:test:root')\nschema.py:680: in json_schema\n    return _json_schema(self, True)\nschema.py:542: in _json_schema\n    raise ValueError(\"The main schema must be a dict.\")\nE   ValueError: The main schema must be a dict.\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_literal_or_root_includes_document_metadata\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "_root_includes_document_metadata ____________\n/repro_test/test_repro.py:7: in test_single_literal_or_root_includes_document_metadata\n    assert result.get('$id') == 'urn:test:root'\nE   AssertionError: assert None == 'urn:test:root'\nE    +  where None = <built-in method get of dict object at 0xebcce5a34c00>('$id')\nE    +    where <built-in method get of dict object at 0xebcce5a34c00> = {'const': 'only'}.get\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_single_literal_or_root_includes_document_metadata\n1 failed in 0.02s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__19137c3889",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": " [100%]\n=================================== FAILURES ===================================\n____________ test_multisub_duplicate_patterns_keep_last_replacement ____________\n/repro_test/test_repro.py:14: in test_multisub_duplicate_patterns_keep_last_replacement\n    assert substitutions.sub('cat dog') == 'new hound'\nE   AssertionError: assert 'old hound' == 'new hound'\nE     \nE     - new hound\nE     + old hound\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multisub_duplicate_patterns_keep_last_replacement\n1 failed in 0.03s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.02s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                        [100%]\n=================================== FAILURES ===================================\n____________ test_multisub_duplicate_patterns_keep_last_replacement ____________\n/repro_test/test_repro.py:9: in test_multisub_duplicate_patterns_keep_last_replacement\n    substitutions = strutils.MultiSub([\nE   AttributeError: module 'boltons.strutils' has no attribute 'MultiSub'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_multisub_duplicate_patterns_keep_last_replacement\n1 failed in 0.03s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__boltons.3bfcfdd0__2c36795661",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "[0] == u'[' and u']' in port_str:\nE   IndexError: string index out of range\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_empty_host_with_port - IndexError: s...\n1 failed, 1 warning in 0.04s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n=============================== warnings summary ===============================\nboltons/urlutils.py:396\n  /workspace/boltons/urlutils.py:396: DeprecationWarning: invalid escape sequence '\\_'\n    \"\"\"The URL is one of the most ubiquitous data structures in the\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 1 warning in 0.05s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.02s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__39df58d38f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "      [100%]\n=================================== FAILURES ===================================\n____________________ test_iter_custom_sentinel_stops_stream ____________________\n/repro_test/test_repro.py:7: in test_iter_custom_sentinel_stops_stream\n    assert list(glom(source, Iter(sentinel=0))) == [1]\nE   assert [1, 0, 2] == [1]\nE     \nE     Left contains 2 more items, first extra item: 0\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_stream - ...\n1 failed in 0.04s\n",
+      "before": "fail",
+      "before_tail": "                                                [100%]\n=================================== FAILURES ===================================\n____________________ test_iter_custom_sentinel_stops_stream ____________________\n/repro_test/test_repro.py:7: in test_iter_custom_sentinel_stops_stream\n    assert list(glom(source, Iter(sentinel=0))) == [1]\nE   TypeError: Iter.__init__() got an unexpected keyword argument 'sentinel'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_iter_custom_sentinel_stops_stream - ...\n1 failed in 0.04s\n",
+      "category": "preexisting(before=fail)",
+      "later": "error",
+      "later_tail": "ing test module '/repro_test/test_repro.py'.\nHint: make sure your test modules/packages have valid Python names.\nTraceback:\n/usr/local/lib/python3.11/importlib/__init__.py:126: in import_module\n    return _bootstrap._gcd_import(name[level:], package, level)\n/repro_test/test_repro.py:2: in <module>\n    from glom.stream import Iter\nE   ModuleNotFoundError: No module named 'glom.stream'\n=========================== short test summary info ============================\nERROR ../repro_test/test_repro.py\n!!!!!!!!!!!!!!!!!!!! Interrupted: 1 error during collection !!!!!!!!!!!!!!!!!!!!\n1 error in 0.14s\n"
+    },
+    {
+      "task_id": "clean__mahmoud__glom.fb3c4e76__3c67866e6d",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "espace _______________\n/repro_test/test_repro.py:7: in test_globals_starts_with_empty_variable_namespace\n    assert glom(None, S.globals.defaults, default=missing) is missing\nE   assert {} is <object object at 0xf783f1e6cd00>\nE    +  where {} = glom(None, S.globals.defaults, default=<object object at 0xf783f1e6cd00>)\nE    +    where S.globals.defaults = S.globals.defaults\nE    +      where S.globals = S.globals\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_globals_starts_with_empty_variable_namespace\n1 failed in 0.08s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.08s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__17b7cfe20f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "                                                                   [100%]\n=================================== FAILURES ===================================\n_______________ test_tag_map_does_not_bypass_spec_tag_validation _______________\n/repro_test/test_repro.py:10: in test_tag_map_does_not_bypass_spec_tag_validation\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tag_map_does_not_bypass_spec_tag_validation\n1 failed in 0.07s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.05s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                                                   [100%]\n=================================== FAILURES ===================================\n_______________ test_tag_map_does_not_bypass_spec_tag_validation _______________\n/repro_test/test_repro.py:10: in test_tag_map_does_not_bypass_spec_tag_validation\n    with pytest.raises(PyAsn1Error):\nE   Failed: DID NOT RAISE <class 'pyasn1.error.PyAsn1Error'>\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_tag_map_does_not_bypass_spec_tag_validation\n1 failed in 0.07s\n"
+    },
+    {
+      "task_id": "clean__pyasn1__pyasn1.0f07d724__3b85b928ab",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "====================== FAILURES ===================================\n_________________ test_bitstring_preserves_hex_conversion_api __________________\n/repro_test/test_repro.py:7: in test_bitstring_preserves_hex_conversion_api\n    assert callable(convert), 'BitString.toHexString public API was removed'\nE   AssertionError: BitString.toHexString public API was removed\nE   assert False\nE    +  where False = callable(None)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_bitstring_preserves_hex_conversion_api\n1 failed in 0.04s\n",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.04s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "====================== FAILURES ===================================\n_________________ test_bitstring_preserves_hex_conversion_api __________________\n/repro_test/test_repro.py:7: in test_bitstring_preserves_hex_conversion_api\n    assert callable(convert), 'BitString.toHexString public API was removed'\nE   AssertionError: BitString.toHexString public API was removed\nE   assert False\nE    +  where False = callable(None)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_bitstring_preserves_hex_conversion_api\n1 failed in 0.03s\n"
+    },
+    {
+      "task_id": "clean__pyparsing__pyparsing.533adf47__59b167db1b",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ed_string_with_leading_newline_delimiter _______________\n/repro_test/test_repro.py:6: in test_quoted_string_with_leading_newline_delimiter\n    assert quoted.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\npyparsing/core.py:1358: in parse_string\n    raise exc.with_traceback(None)\nE   pyparsing.exceptions.ParseException: Expected string enclosed in '\\n;', found ';'  (at char 1), (line:2, col:1)\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_with_leading_newline_delimiter\n1 failed in 0.15s\n",
+      "before": "fail",
+      "before_tail": "=================================\n______________ test_quoted_string_with_leading_newline_delimiter _______________\n/repro_test/test_repro.py:6: in test_quoted_string_with_leading_newline_delimiter\n    assert quoted.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_with_leading_newline_delimiter\n1 failed in 0.07s\n",
+      "category": "preexisting(before=fail)",
+      "later": "fail",
+      "later_tail": "=================================\n______________ test_quoted_string_with_leading_newline_delimiter _______________\n/repro_test/test_repro.py:6: in test_quoted_string_with_leading_newline_delimiter\n    assert quoted.parse_string('\\n;hello\\n;', parse_all=True).as_list() == ['hello']\nE   AssertionError: assert ['hello\\n'] == ['hello']\nE     \nE     At index 0 diff: 'hello\\n' != 'hello'\nE     Use -v to get more diff\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_quoted_string_with_leading_newline_delimiter\n1 failed in 0.05s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a19d3f8a3f",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "3896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n26.03325993413896\n2\n...[truncated]...",
+      "before": "pass",
+      "before_tail": ".                                                                        [100%]\n1 passed in 0.08s\n",
+      "category": "fails_after_passes_before",
+      "later": "pass",
+      "later_tail": ".                                                                        [100%]\n1 passed in 0.08s\n"
+    },
+    {
+      "task_id": "clean__tkrajina__gpxpy.09fc46b3__a51c594f1a",
+      "rollout_idx": 0,
+      "zero_winner_task": true,
+      "after": "fail",
+      "after_tail": "ro.py::test_gpx_11_roundtrip_test_still_passes\n  /workspace/test.py:1931: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.name, 'example name')\n\ntest_repro.py::test_gpx_11_roundtrip_test_still_passes\n  /workspace/test.py:1932: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(get_dom_node(dom, 'gpx/metadata/name').firstChild.nodeValue, 'example name')\n\ntest_repro.py::test_gpx_11_roundtrip_test_still_passes\n  /workspace/test.py:1934: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.description, \n...[truncated]...",
+      "before": "pass",
+      "before_tail": "till_passes\ntest_repro.py::test_gpx_11_roundtrip_test_still_passes\n  /workspace/test.py:1930: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(gpx.author, 'example author')\n\ntest_repro.py::test_gpx_11_roundtrip_test_still_passes\ntest_repro.py::test_gpx_11_roundtrip_test_still_passes\n  /workspace/test.py:1931: DeprecationWarning: Please use assertEqual instead.\n    self.assertEquals(get_dom_node(dom, 'gpx/metadata/author/name').firstChild.nodeValue, 'example author')\n\n-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html\n1 passed, 12 warnings in 0.06s\n",
+      "category": "fails_after_passes_before",
+      "later": "fail",
+      "later_tail": "                                                         [100%]\n=================================== FAILURES ===================================\n___________________ test_gpx_11_roundtrip_test_still_passes ____________________\n/repro_test/test_repro.py:5: in test_gpx_11_roundtrip_test_still_passes\n    case = existing_tests.MinidomTests('test_gpx_11_fields')\nE   AttributeError: module 'test' has no attribute 'MinidomTests'\n=========================== short test summary info ============================\nFAILED ../repro_test/test_repro.py::test_gpx_11_roundtrip_test_still_passes\n1 failed in 0.07s\n"
+    }
+  ]
+}

@@ -34,6 +34,7 @@ from env.rollout import (
     SandboxClient,
     VLLMLocalGenerator,
 )
+from env.protocol import MAX_CONTEXT_TOKENS, MAX_TURNS
 
 
 def unbiased_pass_at_k(n: int, c: int, k: int) -> float:
@@ -338,14 +339,14 @@ def main() -> None:
     parser.add_argument("--lora-path", default="", help="Optional LoRA adapter directory for vLLM eval")
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "EMPTY"))
     parser.add_argument("--group-size", type=int, default=8)
-    parser.add_argument("--max-turns", type=int, default=6)
+    parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
     parser.add_argument("--temperature", type=float, default=0.7)
-    parser.add_argument("--max-tokens", type=int, default=512)
+    parser.add_argument("--max-tokens", type=int, default=768)
     parser.add_argument("--max-tasks", type=int, default=0, help="0 = all tasks in split (60 for val)")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--max-concurrent", type=int, default=16)
     parser.add_argument("--gpu-util", type=float, default=0.80)
-    parser.add_argument("--max-model-len", type=int, default=6144)
+    parser.add_argument("--max-model-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--out", default="results/headroom_gate_val.json")
     parser.add_argument("--episodes-jsonl", default="")
     parser.add_argument("--no-resume", action="store_true")

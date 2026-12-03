@@ -42,6 +42,8 @@ def build_assistant_loss_mask(
 
     System prompts, Turn-0 user prompts, chat-template assistant headers
     (e.g. `<|im_start|>assistant\\n`), and all tool-output turns strictly receive mask=0.
+    An assistant message with `"train": False` stays in the context but also gets mask=0 (used for the
+    deliberately broken test turn in recovery traces: the model learns the fix, never the mistake).
     """
     input_ids: list[int] = []
     loss_mask: list[int] = []
@@ -62,7 +64,7 @@ def build_assistant_loss_mask(
             loss_mask.extend([0] * len(header_delta))
             header_end = len(gen_prompt_ids)
 
-            # 2. Include actual assistant completion + turn EOS with mask=1
+            # 2. Include actual assistant completion + turn EOS with mask=1 (0 for "train": False turns)
             prefix.append(msg)
             after_text = tokenizer.apply_chat_template(
                 prefix, tokenize=False, add_generation_prompt=False
@@ -70,7 +72,7 @@ def build_assistant_loss_mask(
             after_ids = tokenizer.encode(after_text, add_special_tokens=False)
             asst_delta = after_ids[header_end:]
             input_ids.extend(asst_delta)
-            loss_mask.extend([1] * len(asst_delta))
+            loss_mask.extend([1 if msg.get("train", True) else 0] * len(asst_delta))
             prev_len = len(after_ids)
         else:
             # System prompt, Turn-0 prompt, and all tool-output turns get mask=0

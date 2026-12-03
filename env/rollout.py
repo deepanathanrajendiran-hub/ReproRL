@@ -18,7 +18,7 @@ from typing import Any, Dict, List, Optional, Protocol
 
 import httpx
 
-from env.protocol import MAX_TURNS, build_turn0_messages, parse_tool_call
+from env.protocol import MAX_TURNS, build_turn0_messages, parse_tool_call, STOP_SEQUENCES, ACTION_OPEN, ACTION_CLOSE, assert_format_tokens_trained
 
 
 @dataclass
@@ -49,6 +49,10 @@ class VLLMLocalGenerator:
         self.tokenizer = tokenizer
         self.lora_request = lora_request
         self.max_model_len = max_model_len
+        # Untrained-token guardrail: every vLLM eval / RL run fails fast if the <think>/<action> format
+        # would map onto added-vocabulary tokens the LoRA cannot learn.
+        if hasattr(tokenizer, "get_added_vocab"):
+            assert_format_tokens_trained(tokenizer)
 
     def count_prompt_tokens(self, conversation: List[Dict[str, str]]) -> int:
         prompt = self.tokenizer.apply_chat_template(
@@ -73,7 +77,7 @@ class VLLMLocalGenerator:
             temperature=temperature,
             top_p=0.95 if temperature > 0 else 1.0,
             max_tokens=max_tokens,
-            stop=["</tool_call>"],
+            stop=list(STOP_SEQUENCES),
         )
         kwargs: Dict[str, Any] = {"use_tqdm": False}
         if self.lora_request is not None:
@@ -82,8 +86,9 @@ class VLLMLocalGenerator:
         results: List[GenerationResult] = []
         for out in outputs:
             txt = out.outputs[0].text
-            if "<tool_call>" in txt and "</tool_call>" not in txt:
-                txt = txt + "</tool_call>"
+            # vLLM strips the matched stop string; restore it so the turn stays well-formed.
+            if ACTION_OPEN in txt and ACTION_CLOSE not in txt:
+                txt = txt + ACTION_CLOSE
             results.append(
                 GenerationResult(
                     text=txt,
@@ -135,10 +140,17 @@ class OpenAICompatGenerator:
                     if temperature is not None:
                         body["temperature"] = temperature
                     if self._use_stop:
-                        body["stop"] = ["</tool_call>"]
+                        body["stop"] = list(STOP_SEQUENCES)
 
                     for attempt in range(4):
-                        r = await client.post("/chat/completions", headers=headers, json=body)
+                        try:
+                            r = await client.post("/chat/completions", headers=headers, json=body)
+                        except httpx.TransportError:
+                            # Read timeouts / dropped connections from a slow backend: retry, then give up.
+                            if attempt < 3:
+                                await asyncio.sleep(2.0 * (attempt + 1))
+                                continue
+                            raise
                         if r.status_code == 400 and (
                             "stop" in r.text or "temperature" in r.text or "max_tokens" in r.text
                         ):
@@ -156,11 +168,11 @@ class OpenAICompatGenerator:
                     d = r.json()
                     txt = d["choices"][0]["message"]["content"] or ""
                     # Backends that ignore `stop` (e.g. ChatGPT via LiteLLM) can emit several calls per
-                    # turn; keep only the first, exactly as the </tool_call> stop sequence would.
-                    if "</tool_call>" in txt:
-                        txt = txt[: txt.index("</tool_call>") + len("</tool_call>")]
-                    if "<tool_call>" in txt and "</tool_call>" not in txt:
-                        txt = txt + "</tool_call>"
+                    # turn; keep only the first, exactly as the </action> stop sequence would.
+                    if ACTION_CLOSE in txt:
+                        txt = txt[: txt.index(ACTION_CLOSE) + len(ACTION_CLOSE)]
+                    if ACTION_OPEN in txt and ACTION_CLOSE not in txt:
+                        txt = txt + ACTION_CLOSE
                     usage = d.get("usage") or {}
                     p_details = usage.get("prompt_tokens_details") or {}
                     return GenerationResult(
@@ -248,6 +260,14 @@ class SandboxClient:
         )
 
 
+def format_pytest_observation(res: Dict[str, Any]) -> str:
+    """The exact run_pytest observation text the agent sees (shared by rollouts and recovery traces)."""
+    return (
+        f"[run_pytest output]\nexit_code={res['exit_code']} timed_out={res['timed_out']}\n"
+        f"STDOUT:\n{res['stdout']}\nSTDERR:\n{res['stderr']}"
+    )
+
+
 @dataclass
 class EpisodeRecord:
     task_id: str
@@ -300,16 +320,27 @@ class RolloutEngine:
         group_size: int = 1,
         temperature: float = 0.7,
         max_tokens: int = 512,
+        prefixes: Optional[List[List[Dict[str, str]]]] = None,
     ) -> tuple[List[EpisodeRecord], BatchRolloutStats]:
+        """Run episodes in lockstep turns.
+
+        `prefixes` (one message list per task) resumes each episode from an existing conversation instead
+        of the Turn-0 prompt; its assistant turns count toward `max_turns`.
+        """
         t_start = time.perf_counter()
+        if prefixes is not None and len(prefixes) != len(tasks):
+            raise ValueError("prefixes must have one message list per task")
         episodes: List[EpisodeRecord] = []
-        for task in tasks:
-            turn0 = build_turn0_messages(
-                repo_name=task["repo"],
-                diff_text=task["diff_text"],
-                modified_files=task["modified_files"],
-                repo_tree=task["repo_tree"],
-            )
+        for i, task in enumerate(tasks):
+            if prefixes is not None:
+                start = prefixes[i]
+            else:
+                start = build_turn0_messages(
+                    repo_name=task["repo"],
+                    diff_text=task["diff_text"],
+                    modified_files=task["modified_files"],
+                    repo_tree=task["repo_tree"],
+                )
             for g in range(group_size):
                 episodes.append(
                     EpisodeRecord(
@@ -318,7 +349,8 @@ class RolloutEngine:
                         label=task["label"],
                         is_buggy=bool(task["is_buggy"]),
                         rollout_idx=g,
-                        messages=[dict(m) for m in turn0],
+                        messages=[dict(m) for m in start],
+                        turns=sum(1 for m in start if m["role"] == "assistant"),
                     )
                 )
 
@@ -327,7 +359,7 @@ class RolloutEngine:
         verify_s = 0.0
 
         for _turn in range(1, self.max_turns + 1):
-            active = [ep for ep in episodes if not ep.done]
+            active = [ep for ep in episodes if not ep.done and ep.turns < self.max_turns]
             if not active:
                 break
 
@@ -372,8 +404,8 @@ class RolloutEngine:
                         {
                             "role": "user",
                             "content": (
-                                "[Tool Error] Emit exactly one valid JSON tool call inside "
-                                "<tool_call>...</tool_call> using one of: read_file, grep, run_pytest, submit."
+                                "[Tool Error] Reply with <think>...</think> followed by exactly one valid JSON "
+                                "tool call inside <action>...</action> using one of: read_file, grep, run_pytest, submit."
                             ),
                         }
                     )
@@ -411,11 +443,7 @@ class RolloutEngine:
                             test_code=str(args.get("test_code", "")),
                             timeout_s=self.pytest_timeout_s,
                         )
-                        obs = (
-                            f"exit_code={res['exit_code']} timed_out={res['timed_out']}\n"
-                            f"STDOUT:\n{res['stdout']}\nSTDERR:\n{res['stderr']}"
-                        )
-                        ep.messages.append({"role": "user", "content": f"[run_pytest output]\n{obs}"})
+                        ep.messages.append({"role": "user", "content": format_pytest_observation(res)})
                         return "tool", time.perf_counter() - t0
                     # submit
                     verdict = str(args.get("verdict", "CLEAN")).strip().upper()

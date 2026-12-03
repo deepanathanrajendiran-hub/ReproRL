@@ -59,17 +59,42 @@ def _git_archive_to_dir(git_repo_dir: Path, commit: str, dst_dir: Path) -> None:
         raise RuntimeError(f"git archive failed for {git_repo_dir} @ {commit}")
 
 
+def _patch_paths(patch_text: str) -> set[str]:
+    """Repo-relative paths a unified diff touches (from its `--- a/` and `+++ b/` headers)."""
+    paths: set[str] = set()
+    for line in patch_text.splitlines():
+        for prefix in ("--- a/", "+++ b/"):
+            if line.startswith(prefix):
+                paths.add(line[len(prefix) :].split("\t", 1)[0].strip())
+    return paths
+
+
+def _read_or_none(path: Path) -> Optional[bytes]:
+    return path.read_bytes() if path.is_file() else None
+
+
 def _apply_patch_strict(work_dir: Path, patch_text: str) -> None:
+    # Snapshots live inside the multi_rl git work tree. Without a ceiling, `git apply` discovers that
+    # outer repo, resolves the patch paths against its root and silently skips them with exit 0,
+    # leaving the "buggy" snapshot byte-identical to the fixed one.
+    env = {**os.environ, "GIT_CEILING_DIRECTORIES": str(work_dir.resolve().parent)}
+    paths = _patch_paths(patch_text)
+    before = {p: _read_or_none(work_dir / p) for p in paths}
     proc = subprocess.run(
         ["git", "apply", "--whitespace=nowarn", "-"],
         input=patch_text,
         text=True,
         cwd=str(work_dir),
+        env=env,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
     )
     if proc.returncode != 0:
         raise RuntimeError(f"git apply failed: {proc.stderr.strip()}")
+    # git-independent proof the patch landed: every touched file must actually have changed.
+    unchanged = sorted(p for p, old in before.items() if _read_or_none(work_dir / p) == old)
+    if not paths or unchanged:
+        raise RuntimeError(f"git apply exited 0 but did not modify: {unchanged or 'no file headers in patch'}")
 
 
 class TaskStore:

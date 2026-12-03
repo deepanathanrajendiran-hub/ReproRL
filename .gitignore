@@ -9,6 +9,8 @@ repo_venvs/
 data/repos_cache/
 data/snapshots/
 data/sft_raw_train.jsonl
+data/sft_raw_train_v2.jsonl
 results/*.episodes.jsonl
 __pycache__/
 *.pyc
+data/sft_recovery_raw_v2.jsonl

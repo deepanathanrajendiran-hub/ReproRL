@@ -1,0 +1,39 @@
+{
+  "config": {
+    "split": "val",
+    "model": "chatgpt/gpt-6.1-sol",
+    "group_size": 2,
+    "max_turns": 6,
+    "temperature": 0.7
+  },
+  "summary": {
+    "n_tasks": 4,
+    "n_bug_tasks": 4,
+    "n_clean_tasks": 0,
+    "n_episodes": 8,
+    "bug_metrics": {
+      "pass@1": 0.0,
+      "pass@4": 0.0,
+      "pass@2": 0.0
+    },
+    "clean_restraint_acc": 0.0,
+    "live_gradient_mass_frac": 0.0,
+    "bug_live_gradient_mass_frac": 0.0,
+    "all_zero_tasks": 4,
+    "all_one_tasks": 0,
+    "invalid_tool_rate": 0.0,
+    "avg_turns_to_solve": null,
+    "prefix_cache_hit_rate": 0.2747,
+    "naive_single_commit_false_positives": 0,
+    "dual_commit_false_positives": 0,
+    "per_repo": {
+      "davidhalter__parso.338a5760": {
+        "n_bug_tasks": 4,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.0
+      }
+    },
+    "gate_decision": "RUN_SFT_WARMUP"
+  }
+}

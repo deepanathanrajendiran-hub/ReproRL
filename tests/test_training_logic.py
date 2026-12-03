@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from env.protocol import parse_tool_call
+from env.protocol import parse_tool_call, is_well_formed_turn, pytest_exit_codes
 from env.rollout import EpisodeRecord
 from train.grpo_dapo import compute_dapo_advantages
 
@@ -58,7 +58,7 @@ def test_dapo_drops_zero_variance_groups_and_normalizes_mixed() -> None:
 
 
 def test_verified_sft_dataset_zero_leakage_and_valid_tool_calls() -> None:
-    sft_path = Path("data/sft_verified_train.jsonl")
+    sft_path = Path("data/sft_verified_train_v2.jsonl")
     if not sft_path.exists():
         return
     splits = json.loads(Path("data/splits.json").read_text(encoding="utf-8"))
@@ -74,4 +74,8 @@ def test_verified_sft_dataset_zero_leakage_and_valid_tool_calls() -> None:
         asst_msgs = [m["content"] for m in r["messages"] if m["role"] == "assistant"]
         assert len(asst_msgs) == r["turns"]
         for txt in asst_msgs:
-            assert parse_tool_call(txt) is not None, f"Invalid tool call in SFT trace {r['task_id']}"
+            assert is_well_formed_turn(txt), f"Malformed <think>/<action> turn in SFT trace {r['task_id']}"
+        codes = pytest_exit_codes(r["messages"])
+        assert codes, f"Verdict without any run_pytest in {r['task_id']}"
+        if r["verdict"] == "CLEAN":
+            assert 0 in codes, f"CLEAN trace without a passing test in {r['task_id']}"

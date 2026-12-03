@@ -30,6 +30,7 @@ from env.masking import (
     build_assistant_loss_mask,
     shift_for_causal_lm,
 )
+from env.protocol import MAX_CONTEXT_TOKENS, assert_format_tokens_trained, untrained_token_hits
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
@@ -39,7 +40,7 @@ def load_and_verify_sft_dataset(
     splits_json: Path,
     tokenizer: Any,
     *,
-    max_seq_len: int = 8192,
+    max_seq_len: int = MAX_CONTEXT_TOKENS,
 ) -> List[Dict[str, Any]]:
     splits = json.loads(splits_json.read_text(encoding="utf-8"))
     train_repos = set(splits["repos"]["train"])
@@ -48,6 +49,14 @@ def load_and_verify_sft_dataset(
 
     rows = [json.loads(ln) for ln in sft_jsonl.read_text(encoding="utf-8").splitlines() if ln.strip()]
     assert rows, f"Empty SFT dataset: {sft_jsonl}"
+
+    # Untrained-token guardrail: the LoRA does not train embeddings, so neither the format markers nor
+    # any assistant target token may be an added-vocabulary token (chat-template end tokens excepted).
+    untrained_ids: set[int] = set()
+    if hasattr(tokenizer, "get_added_vocab"):
+        assert_format_tokens_trained(tokenizer)
+        allowed = {tokenizer.convert_tokens_to_ids(t) for t in ("<|im_end|>", "<|endoftext|>")}
+        untrained_ids = set(tokenizer.get_added_vocab().values()) - allowed
 
     encoded: List[Dict[str, Any]] = []
     masked_objs = []
@@ -62,6 +71,9 @@ def load_and_verify_sft_dataset(
             strict_no_truncation=True,
         )
         assert mt.assistant_tokens > 0, f"Zero assistant tokens in {r['task_id']}"
+        target_ids = [t for t, m in zip(mt.input_ids, mt.loss_mask) if m]
+        hits = untrained_token_hits(target_ids, untrained_ids)
+        assert not hits, f"Assistant targets in {r['task_id']} use added-vocabulary token ids {hits}"
         masked_objs.append(mt)
         encoded.append(
             {
@@ -280,21 +292,22 @@ def train_sft(args: argparse.Namespace) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Assistant-only-masked LoRA SFT warmup")
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-7B-Instruct")
-    parser.add_argument("--sft-jsonl", default="data/sft_verified_train.jsonl")
+    # Combined v2 file = verified v2 traces + recovery traces (written by data/distill_recovery.py).
+    parser.add_argument("--sft-jsonl", default="data/sft_train_v2.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
-    parser.add_argument("--output-dir", default="checkpoints/sft_warmup")
-    parser.add_argument("--merge-dir", default="models/qwen7b_sft_merged")
+    parser.add_argument("--output-dir", default="checkpoints/sft_warmup_v2")
+    parser.add_argument("--merge-dir", default="models/qwen7b_sft_v2_merged")
     parser.add_argument("--epochs", type=int, default=2)
     parser.add_argument("--grad-accum", type=int, default=8)
     parser.add_argument("--lr", type=float, default=1.5e-4)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--lora-dropout", type=float, default=0.05)
-    parser.add_argument("--max-seq-len", type=int, default=8192)
+    parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--log-every", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--balance-clean", action="store_true", help="Upsample CLEAN traces to match 2:1 ratio")
-    parser.add_argument("--run-id", default="sft_warmup_v1")
+    parser.add_argument("--run-id", default="sft_warmup_v2")
     parser.add_argument("--hf-repo", default=os.environ.get("HF_CKPT_REPO", ""))
     parser.add_argument("--sandbox-url", default=os.environ.get("SANDBOX_URL", "http://127.0.0.1:8000"))
     parser.add_argument("--sandbox-token", default=os.environ.get("SANDBOX_TOKEN", ""))

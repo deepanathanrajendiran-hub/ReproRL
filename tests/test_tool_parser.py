@@ -11,21 +11,27 @@ from env.protocol import (
     MAX_GREP_LINES,
     MAX_READ_LINES,
     build_turn0_messages,
-    parse_tool_call,
+    parse_tool_call, MAX_TURNS, check_format_tokenization, is_well_formed_turn, pytest_exit_codes, untrained_token_hits,
 )
 
 
 def test_parse_valid_4_tools_and_reject_unknown() -> None:
     assert ALLOWED_TOOLS == ("read_file", "grep", "run_pytest", "submit")
 
-    tc = parse_tool_call('<tool_call>{"name": "read_file", "args": {"path": "a.py", "start_line": 1, "end_line": 20}}</tool_call>')
+    tc = parse_tool_call(
+        '<think>\nThe diff touches a.py, so read it first.\n</think>\n'
+        '<action>{"name": "read_file", "args": {"path": "a.py", "start_line": 1, "end_line": 20}}</action>'
+    )
     assert tc is not None and tc.name == "read_file" and tc.args["path"] == "a.py"
 
+    # Legacy <tool_call> tags and fenced JSON still parse (keeps invalid-call rates comparable).
+    legacy = parse_tool_call('<tool_call>{"name": "grep", "args": {"pattern": "x"}}</tool_call>')
+    assert legacy is not None and legacy.name == "grep"
     tc_fence = parse_tool_call('```json\n{"name": "submit", "args": {"verdict": "CLEAN", "test_code": ""}}\n```')
     assert tc_fence is not None and tc_fence.name == "submit" and tc_fence.args["verdict"] == "CLEAN"
 
     # Unknown tool (e.g. bash / shell / git_diff) must be rejected
-    assert parse_tool_call('<tool_call>{"name": "bash", "args": {"cmd": "ls"}}</tool_call>') is None
+    assert parse_tool_call('<action>{"name": "bash", "args": {"cmd": "ls"}}</action>') is None
     assert parse_tool_call("no tool call here") is None
 
 
@@ -39,6 +45,8 @@ def test_turn0_diff_length_gate() -> None:
     )
     assert len(msgs) == 2 and msgs[0]["role"] == "system" and msgs[1]["role"] == "user"
     assert "demo/repo" in msgs[1]["content"]
+    assert "<action>" in msgs[0]["content"] and "<tool_call>" not in msgs[0]["content"]
+    assert f"at most {MAX_TURNS} turns" in msgs[0]["content"]
 
     huge_diff = "\n".join(f"+line {i}" for i in range(MAX_DIFF_LINES + 5))
     with pytest.raises(ValueError):
@@ -74,3 +82,59 @@ def test_local_tools_caps_and_security(tmp_path) -> None:
     assert "Access denied" in tools.read_file(".git/config")
     assert "denied" in tools.read_file("../etc/passwd").lower()
     assert "denied" in tools.grep("foo", path=".git").lower()
+
+def test_braces_inside_think_are_never_parsed_as_the_call() -> None:
+    text = '<think>\nMaybe call {"name": "submit", "args": {"verdict": "BUG"}} later.\n</think>\nno action'
+    assert parse_tool_call(text) is None
+    text_ok = text.replace("no action", '<action>{"name": "grep", "args": {"pattern": "f"}}</action>')
+    tc = parse_tool_call(text_ok)
+    assert tc is not None and tc.name == "grep"
+
+
+def test_well_formed_turn_requires_think_then_exactly_one_action() -> None:
+    good = (
+        "<think>\nThe test failed with NameError from my own helper, so fix the import.\n</think>\n"
+        '<action>{"name": "grep", "args": {"pattern": "def helper"}}</action>'
+    )
+    assert is_well_formed_turn(good)
+    assert not is_well_formed_turn('<action>{"name": "grep", "args": {"pattern": "x"}}</action>')  # no think
+    assert not is_well_formed_turn('<think>\nok\n</think>\n<action>{"name": "grep", "args": {}}</action>')  # too short
+    two_calls = good + '<action>{"name": "grep", "args": {"pattern": "y"}}</action>'
+    assert not is_well_formed_turn(two_calls)
+    assert not is_well_formed_turn(good.replace("<action>", "<tool_call>").replace("</action>", "</tool_call>"))
+
+
+def test_pytest_exit_codes_reads_run_pytest_observations_in_order() -> None:
+    msgs = [
+        {"role": "user", "content": "[read_file output]\nexit_code=9"},
+        {"role": "user", "content": "[run_pytest output]\nexit_code=2 timed_out=False\nSTDOUT:\n"},
+        {"role": "assistant", "content": "[run_pytest output]\nexit_code=7"},
+        {"role": "user", "content": "[run_pytest output]\nexit_code=0 timed_out=False\nSTDOUT:\n"},
+    ]
+    assert pytest_exit_codes(msgs) == [2, 0]
+
+
+def test_untrained_token_guardrail_flags_added_vocabulary_markers() -> None:
+    # Fake encoder: "<action>" maps to an added token id, everything else to ordinary ids.
+    def encode(s: str) -> list[int]:
+        return [151700 if "<action>" in s else 10, 11]
+
+    problems = check_format_tokenization(encode, added_token_ids=[151700])
+    assert problems and all("151700" in p for p in problems)
+    assert check_format_tokenization(lambda s: [10, 11], added_token_ids=[151700]) == []
+
+
+def test_real_qwen_tokenizer_encodes_format_with_ordinary_tokens() -> None:
+    tokenizers = pytest.importorskip("tokenizers")
+    import glob
+    import os
+
+    cache = os.path.expanduser("~/.cache/huggingface/hub/models--Qwen--Qwen2.5-Coder-7B-Instruct/snapshots/*/tokenizer.json")
+    paths = glob.glob(cache)
+    if not paths:
+        pytest.skip("Qwen2.5-Coder tokenizer not cached locally")
+    tok = tokenizers.Tokenizer.from_file(paths[0])
+    added = set(tok.get_added_tokens_decoder())
+    assert check_format_tokenization(lambda s: tok.encode(s, add_special_tokens=False).ids, added) == []
+    # ...whereas the old <tool_call> markers are added-vocabulary tokens.
+    assert untrained_token_hits(tok.encode("<tool_call>{}</tool_call>", add_special_tokens=False).ids, added)

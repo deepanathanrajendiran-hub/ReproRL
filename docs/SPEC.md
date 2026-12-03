@@ -39,9 +39,10 @@ In `sft-code-review` (Phase 1), fine-tuning Qwen2.5-Coder-7B on static diffs hit
 ### Input (Turn 0 prompt — shared across all `G` rollouts for vLLM prefix caching)
 - Repository name, PR diff (filtered to `<= 250` lines), list of modified files, and top-level repo tree.
 - **PR diff symmetry**: On a `BUG` task, the Turn-0 diff is the **bug-introducing diff** (`C_prev -> C_bug`, e.g., SWE-smith bug patch or real bug-introducing commit), so `BUG` and `CLEAN` tasks have identical direction and cannot be separated by diff direction.
-- Hard turn cap: `max_turns = 6` (keeps trajectories inside `4096 + 1024` tokens with 0% prompt truncation).
+- Hard turn cap: `max_turns = 8` (changed from 6 on 2026-12-03 after SFT v1: 104/258 teacher BUG traces used all 6 turns, leaving no room to fix a broken test). Context cap `MAX_CONTEXT_TOKENS = 16384` (worst-case turn-8 prompt is ~12k tokens); it is a cap, not padding, with 0% prompt truncation still enforced.
 
-### Minimal 4-Tool Interface (`<tool_call>{...}</tool_call>`)
+### Minimal 4-Tool Interface (`<think>...</think>` + `<action>{...}</action>`)
+Every assistant turn is 2–4 sentences of reasoning in `<think>...</think>` followed by exactly one tool call in `<action>{...}</action>` (stop sequence `</action>`). Changed from `<tool_call>` on 2026-12-03: Qwen2.5's `<tool_call>`/`</tool_call>` are added-vocabulary tokens a LoRA without embedding training cannot adapt, while `<think>`/`<action>` tokenize into ordinary BPE pieces (enforced at startup by `env.protocol.assert_format_tokens_trained`). The parser still accepts legacy `<tool_call>` tags so invalid-call rates stay comparable with older runs.
 1. `read_file(path, start_line, end_line)` — read up to **150 lines** from the `.git`-stripped repo checkout.
 2. `grep(pattern, path=".")` — search repo code, capped at **30 matching lines**.
 3. `run_pytest(test_code)` — writes `test_code` as a standalone file outside `/workspace`, executes `pytest` inside an isolated Mac Docker container (`--network=none`, `:ro` repo, `10s` timeout), and returns `{exit_code, stdout, stderr}` (capped at **2,000 chars** each).

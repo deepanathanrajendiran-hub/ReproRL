@@ -128,3 +128,18 @@ def test_zero_truncation_guardrail_raises_loudly() -> None:
     assert non_strict.truncated is True
     with pytest.raises(PromptTruncationError):
         assert_zero_truncation([non_strict])
+
+def test_assistant_turn_marked_train_false_stays_in_context_without_loss() -> None:
+    tok = FakeQwenChatTokenizer()
+    messages = [
+        {"role": "system", "content": "SYS"},
+        {"role": "user", "content": "PROMPT"},
+        {"role": "assistant", "content": "BROKEN_TEST", "train": False},
+        {"role": "user", "content": "NAME_ERROR"},
+        {"role": "assistant", "content": "FIXED_TEST"},
+    ]
+    masked = build_assistant_loss_mask(tok, messages, max_seq_len=5120)
+    toks = tok.decode_tokens(masked.input_ids)
+    trained = [t for t, m in zip(toks, masked.loss_mask) if m == 1]
+    assert "BROKEN_TEST" in toks  # still in the context the fix is conditioned on
+    assert trained == ["FIXED_TEST", "<|im_end|>"]
