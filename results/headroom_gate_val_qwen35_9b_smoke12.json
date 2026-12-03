@@ -1,0 +1,57 @@
+{
+  "config": {
+    "split": "val",
+    "model": "Qwen/Qwen3.5-9B",
+    "group_size": 8,
+    "max_turns": 8,
+    "temperature": 0.7
+  },
+  "summary": {
+    "n_tasks": 12,
+    "n_bug_tasks": 8,
+    "n_clean_tasks": 4,
+    "n_episodes": 96,
+    "bug_metrics": {
+      "pass@1": 0.0938,
+      "pass@4": 0.3214,
+      "pass@8": 0.5
+    },
+    "clean_restraint_acc": 0.0312,
+    "live_gradient_mass_frac": 0.4167,
+    "bug_live_gradient_mass_frac": 0.5,
+    "all_zero_tasks": 7,
+    "all_one_tasks": 0,
+    "invalid_tool_rate": 0.0207,
+    "avg_turns_to_solve": 6.43,
+    "prefix_cache_hit_rate": 0.7892,
+    "naive_single_commit_false_positives": 5,
+    "dual_commit_false_positives": 0,
+    "per_repo": {
+      "davidhalter__parso.338a5760": {
+        "n_bug_tasks": 2,
+        "bug_pass@1": 0.1875,
+        "bug_pass@8": 1.0,
+        "clean_restraint": 0.0
+      },
+      "lepture__mistune.bf54ef67": {
+        "n_bug_tasks": 2,
+        "bug_pass@1": 0.0625,
+        "bug_pass@8": 0.5,
+        "clean_restraint": 0.125
+      },
+      "pallets__click.fde47b4b": {
+        "n_bug_tasks": 2,
+        "bug_pass@1": 0.0,
+        "bug_pass@8": 0.0,
+        "clean_restraint": 0.0
+      },
+      "python-hyper__h11.bed0dd4a": {
+        "n_bug_tasks": 2,
+        "bug_pass@1": 0.125,
+        "bug_pass@8": 0.5,
+        "clean_restraint": 0.0
+      }
+    },
+    "gate_decision": "GO_RLVR"
+  }
+}

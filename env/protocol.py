@@ -143,10 +143,17 @@ def parse_tool_call(text: str) -> Optional[ToolCall]:
         candidates.append(rest[rest.find("{") : rest.rfind("}") + 1])
 
     for raw in candidates:
+        s = raw.lstrip()
         try:
-            obj = json.loads(raw)
+            obj = json.loads(s)
         except Exception:
-            continue
+            try:
+                obj, end_idx = json.JSONDecoder().raw_decode(s)
+                tail = s[end_idx:].strip()
+                if tail and not set(tail) <= {"}"}:
+                    continue
+            except Exception:
+                continue
         if not isinstance(obj, dict) or "name" not in obj:
             continue
         name = str(obj["name"]).strip()
