@@ -39,6 +39,9 @@ SYNC_ITEMS=(env eval train data/tasks.jsonl data/splits.json docs/PREREG.md)
 if [[ -f data/sft_verified_train.jsonl ]]; then
   SYNC_ITEMS+=(data/sft_verified_train.jsonl)
 fi
+if [[ -f data/sft_train_v2.jsonl ]]; then
+  SYNC_ITEMS+=(data/sft_train_v2.jsonl)
+fi
 tar -czf /tmp/repro_rl_sync.tar.gz "${SYNC_ITEMS[@]}"
 
 echo "[sync] Uploading to ${SSH_HOST}:/root/repro-rl..."

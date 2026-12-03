@@ -171,7 +171,7 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
     # Direct in-process vLLM backend (Colab A100)
     os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
     os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
-    from transformers import AutoTokenizer
+    from transformers import AutoConfig, AutoTokenizer
     from vllm import LLM
 
     print(
@@ -180,6 +180,7 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
     )
     t0 = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(args.model)
+    cfg = AutoConfig.from_pretrained(args.model)
     llm_kwargs: Dict[str, Any] = {
         "model": args.model,
         "dtype": "bfloat16",
@@ -188,6 +189,9 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
         "max_model_len": args.max_model_len,
         "enforce_eager": True,
     }
+    if hasattr(cfg, "vision_config"):
+        # Natively multimodal text+vision checkpoints (e.g. Qwen3.5-9B): disable vision profiling to save VRAM
+        llm_kwargs["limit_mm_per_prompt"] = {"image": 0, "video": 0}
     lora_req = None
     if args.lora_path:
         from vllm.lora.request import LoRARequest
@@ -230,9 +234,23 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
     }
     splits = json.loads(splits_json.read_text(encoding="utf-8"))
     selected_ids = splits["task_ids"][args.split]
-    if args.max_tasks > 0:
-        selected_ids = selected_ids[: args.max_tasks]
     tasks = [all_tasks[tid] for tid in selected_ids if tid in all_tasks]
+    if args.max_tasks > 0:
+        # Round-robin across repos (2 BUG then 1 CLEAN per repo) so smoke slices cover all repos & labels
+        by_repo_bug: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        by_repo_clean: Dict[str, List[Dict[str, Any]]] = defaultdict(list)
+        for t in tasks:
+            (by_repo_bug if t["is_buggy"] else by_repo_clean)[t["repo_key"]].append(t)
+        repos = sorted(set(by_repo_bug) | set(by_repo_clean))
+        ordered: List[Dict[str, Any]] = []
+        while len(ordered) < args.max_tasks and (any(by_repo_bug.values()) or any(by_repo_clean.values())):
+            for rk in repos:
+                for _ in range(2):
+                    if by_repo_bug[rk] and len(ordered) < args.max_tasks:
+                        ordered.append(by_repo_bug[rk].pop(0))
+                if by_repo_clean[rk] and len(ordered) < args.max_tasks:
+                    ordered.append(by_repo_clean[rk].pop(0))
+        tasks = ordered
 
     all_eps: List[EpisodeRecord] = []
     done_ids: set[str] = set()

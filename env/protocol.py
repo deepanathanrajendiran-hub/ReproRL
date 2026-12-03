@@ -243,8 +243,17 @@ def assert_format_tokens_trained(tokenizer: Any) -> None:
     """Fail fast if the <think>/<action> format would be learned through added (untrained) tokens.
 
     Works with Hugging Face tokenizers (`get_added_vocab`, `encode`).
+    Native thinking models (e.g. Qwen3 / Qwen3.5 whose chat_template exposes `enable_thinking`)
+    train dedicated `<think>` / `</think>` added tokens; those are allowed while `<action>` / `</action>`
+    must still tokenize to ordinary BPE pieces.
     """
     added = set(tokenizer.get_added_vocab().values())
+    chat_tpl = str(getattr(tokenizer, "chat_template", "") or "")
+    if "enable_thinking" in chat_tpl:
+        for tok in (THINK_OPEN, THINK_CLOSE):
+            tid = tokenizer.convert_tokens_to_ids(tok)
+            if isinstance(tid, int) and tid >= 0:
+                added.discard(tid)
     problems = check_format_tokenization(lambda s: tokenizer.encode(s, add_special_tokens=False), added)
     if problems:
         raise RuntimeError("Untrained-token guardrail failed:\n  " + "\n  ".join(problems))

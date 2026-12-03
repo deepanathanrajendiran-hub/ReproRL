@@ -18,7 +18,16 @@ from typing import Any, Dict, List, Optional, Protocol
 
 import httpx
 
-from env.protocol import MAX_TURNS, build_turn0_messages, parse_tool_call, STOP_SEQUENCES, ACTION_OPEN, ACTION_CLOSE, assert_format_tokens_trained
+from env.protocol import (
+    ACTION_CLOSE,
+    ACTION_OPEN,
+    MAX_TURNS,
+    STOP_SEQUENCES,
+    THINK_OPEN,
+    assert_format_tokens_trained,
+    build_turn0_messages,
+    parse_tool_call,
+)
 
 
 @dataclass
@@ -78,14 +87,22 @@ class VLLMLocalGenerator:
             top_p=0.95 if temperature > 0 else 1.0,
             max_tokens=max_tokens,
             stop=list(STOP_SEQUENCES),
+            skip_special_tokens=False,
         )
         kwargs: Dict[str, Any] = {"use_tqdm": False}
         if self.lora_request is not None:
             kwargs["lora_request"] = self.lora_request
         outputs = await asyncio.to_thread(self.llm.generate, prompts, sp, **kwargs)
         results: List[GenerationResult] = []
-        for out in outputs:
+        for prompt, out in zip(prompts, outputs):
             txt = out.outputs[0].text
+            for eos_tok in ("<|im_end|>", "<|endoftext|>"):
+                if eos_tok in txt:
+                    txt = txt.replace(eos_tok, "")
+            # Native thinking templates (e.g. Qwen3 / Qwen3.5) end the prompt with `<think>\n`;
+            # restore the opening tag so stored turns stay well-formed `<think>...</think>\n<action>...</action>`.
+            if prompt.rstrip().endswith(THINK_OPEN) and not txt.lstrip().startswith(THINK_OPEN):
+                txt = f"{THINK_OPEN}\n{txt}"
             # vLLM strips the matched stop string; restore it so the turn stays well-formed.
             if ACTION_OPEN in txt and ACTION_CLOSE not in txt:
                 txt = txt + ACTION_CLOSE
