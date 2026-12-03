@@ -30,12 +30,21 @@ from typing import Any, Dict, List, Optional, Tuple
 import httpx
 
 from env.masking import (
+    assert_gen_train_equivalence,
     assert_zero_truncation,
     build_assistant_loss_mask,
     shift_for_causal_lm,
 )
+from env.protocol import MAX_CONTEXT_TOKENS, MAX_TURNS, assert_format_tokens_trained
 from env.rollout import EpisodeRecord, RolloutEngine, SandboxClient, VLLMLocalGenerator
-from env.protocol import MAX_CONTEXT_TOKENS, MAX_TURNS
+from train.model_utils import (
+    assert_text_only_lora,
+    build_lora_config,
+    build_vllm_kwargs,
+    compute_assistant_logits,
+    inspect_text_linear_modules,
+    load_trainable_model,
+)
 
 os.environ.setdefault("VLLM_WORKER_MULTIPROC_METHOD", "spawn")
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
@@ -190,11 +199,74 @@ def _push_checkpoint(
         print(f"[ckpt] Pushed step {step} LoRA adapter to HF Hub: {hf_repo}/{run_id}/step_{step}")
 
 
+def _sleep_vllm(llm: Any) -> None:
+    """Reset prefix cache (if supported) before sleeping vLLM so APC + sleep never desync."""
+    import torch
+
+    if hasattr(llm, "reset_prefix_cache"):
+        try:
+            llm.reset_prefix_cache()
+        except Exception:
+            pass
+    llm.sleep(level=1)
+    torch.cuda.empty_cache()
+
+
+def _verify_single_step_backward_and_template(model: Any, tokenizer: Any) -> None:
+    """Smoke-test Qwen3.5/Qwen2.5 backbone slicing, gen-vs-train prefix equivalence, and LoRA backward."""
+    import torch
+    import torch.nn.functional as F
+
+    sample_msgs = [
+        {"role": "system", "content": "You are a code review agent."},
+        {"role": "user", "content": "Repository: demo\nPR Diff:\n- return a + b\n+ return a - b"},
+        {
+            "role": "assistant",
+            "content": (
+                "<think>\nCheck the function before testing.\n</think>\n"
+                '<action>{"name":"read_file","args":{"path":"a.py","start_line":1,"end_line":20}}</action>'
+            ),
+        },
+        {"role": "user", "content": "[read_file output]\n1: def f(a, b): return a - b"},
+        {
+            "role": "assistant",
+            "content": (
+                "<think>\nThe diff inverted + to -.\n</think>\n"
+                '<action>{"name":"submit","args":{"verdict":"BUG","test_code":"def test_f(): assert f(1,2)==3"}}</action>'
+            ),
+        },
+    ]
+    mt = assert_gen_train_equivalence(tokenizer, sample_msgs, max_seq_len=MAX_CONTEXT_TOKENS)
+    inp_l, lbl_l, msk_l = shift_for_causal_lm(mt.input_ids, mt.loss_mask)
+    inp = torch.tensor([inp_l], device="cuda", dtype=torch.long)
+    labels = torch.tensor(lbl_l, device="cuda", dtype=torch.long)
+    mask_bool = torch.tensor([bool(m) for m in msk_l], device="cuda", dtype=torch.bool)
+    asst_labels = labels[mask_bool]
+
+    with torch.no_grad(), model.disable_adapter():
+        ref_logits = compute_assistant_logits(model, inp, mask_bool)
+        ref_lp = F.log_softmax(ref_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
+
+    pol_logits = compute_assistant_logits(model, inp, mask_bool)
+    pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
+    kl0 = float(schulman_k3_kl(ref_lp, pol_lp).mean().item())
+    loss = F.cross_entropy(pol_logits, asst_labels, reduction="mean")
+    loss.backward()
+    grad_nonzero = sum(1 for p in model.parameters() if p.requires_grad and p.grad is not None and p.grad.abs().sum().item() > 0)
+    model.zero_grad(set_to_none=True)
+    if grad_nonzero == 0:
+        raise RuntimeError("Smoke backward produced zero non-zero LoRA gradients!")
+    print(
+        f"[PASS] Template + Backbone + Backward smoke: seq_len={mt.seq_len}, asst_toks={mt.assistant_tokens}, "
+        f"init_kl={kl0:.6f}, loss={float(loss.item()):.4f}, nonzero_lora_grads={grad_nonzero}"
+    )
+
+
 async def train_grpo_dapo(args: argparse.Namespace) -> None:
     import torch
     import torch.nn.functional as F
-    from peft import LoraConfig, PeftModel, get_peft_model
-    from transformers import AutoModelForCausalLM, AutoTokenizer
+    from peft import PeftModel, get_peft_model
+    from transformers import AutoTokenizer
     from vllm import LLM
     from vllm.lora.request import LoRARequest
 
@@ -224,35 +296,32 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     print(f"[rlvr] Loaded train pool: {len(train_tasks)} tasks ({len(bug_pool)} BUG, {len(clean_pool)} CLEAN)")
 
     tokenizer = AutoTokenizer.from_pretrained(args.base_model)
+    if hasattr(tokenizer, "get_added_vocab"):
+        assert_format_tokens_trained(tokenizer)
+
+    _, total_gpu_gb = gpu_mem_gb()
+    cpu_offload = args.cpu_offload_policy or (total_gpu_gb < 60.0 and not args.no_cpu_offload_policy)
+    print(f"[rlvr] GPU total={total_gpu_gb:.1f} GiB | cpu_offload_policy={cpu_offload}")
 
     # 2. Initialize vLLM with prefix caching + sleep mode + live LoRA enabled
     print(f"[rlvr] Starting vLLM ({args.base_model}, enable_lora=True, max_lora_rank={args.lora_r})...")
-    llm = LLM(
-        model=args.base_model,
-        dtype="bfloat16",
-        enable_prefix_caching=True,
+    vllm_kwargs = build_vllm_kwargs(
+        args.base_model,
+        max_model_len=args.max_seq_len + 256,
+        gpu_memory_utilization=args.vllm_gpu_util,
+        enable_prefix_caching=not args.disable_prefix_caching,
         enable_sleep_mode=True,
         enable_lora=True,
         max_lora_rank=max(32, args.lora_r),
         max_loras=2,
-        gpu_memory_utilization=args.vllm_gpu_util,
-        max_model_len=args.max_seq_len + 256,
-        enforce_eager=True,
     )
+    llm = LLM(**vllm_kwargs)
 
     # Sleep vLLM while loading training policy, then wake for Guardrail #1 sync test
-    llm.sleep(level=1)
-    torch.cuda.empty_cache()
+    _sleep_vllm(llm)
 
-    base_model = AutoModelForCausalLM.from_pretrained(
-        args.base_model,
-        dtype=torch.bfloat16,
-        attn_implementation="sdpa",
-        device_map={"": 0},
-    )
-    base_model.config.use_cache = False
-    base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    base_model.enable_input_require_grads()
+    base_model = load_trainable_model(args.base_model, device_map={"": 0})
+    print(f"[rlvr] Text linear modules: {inspect_text_linear_modules(base_model)}")
 
     start_step = 1
     if args.resume_from:
@@ -262,28 +331,39 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
         start_step = int(st["step"]) + 1
         print(f"[rlvr] Resumed RL LoRA from {resume_dir} -> starting at step {start_step}")
     else:
-        lora_cfg = LoraConfig(
+        lora_cfg = build_lora_config(
+            base_model,
             r=args.lora_r,
             lora_alpha=args.lora_alpha,
             lora_dropout=0.0,
-            bias="none",
-            task_type="CAUSAL_LM",
-            target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+            include_linear_attn=args.lora_include_linear_attn,
         )
         model = get_peft_model(base_model, lora_cfg)
     model.train()
+    attached = assert_text_only_lora(model)
 
     trainable = [p for p in model.parameters() if p.requires_grad]
+    print(
+        f"[rlvr] LoRA r={args.lora_r} alpha={args.lora_alpha} | attached={attached} | "
+        f"trainable={sum(p.numel() for p in trainable)/1e6:.2f}M params"
+    )
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, betas=(0.9, 0.99), weight_decay=0.0)
+
+    # Verify template equivalence + backbone slicing + backward pass while vLLM is asleep
+    _verify_single_step_backward_and_template(model, tokenizer)
 
     # 3. Guardrail #1: Verify live vLLM LoRA weight sync BEFORE Step 1
     live_lora_root = Path(args.work_dir) / "live_lora"
     live_lora_root.mkdir(parents=True, exist_ok=True)
+    if cpu_offload:
+        model.to("cpu")
+        torch.cuda.empty_cache()
     llm.wake_up()
     verify_live_lora_sync(llm, model, live_lora_root)
 
     if args.only_test_sync:
-        print("[PASS] --only-test-sync completed cleanly.")
+        smi_used, smi_total = gpu_mem_gb()
+        print(f"[PASS] --only-test-sync completed cleanly (vram={smi_used:.1f}/{smi_total:.0f}G).")
         return
 
     ckpt_root = Path(args.output_dir) / args.run_id
@@ -313,6 +393,9 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 shutil.rmtree(old_dir, ignore_errors=True)
 
             if step > start_step:
+                if cpu_offload:
+                    model.to("cpu")
+                    torch.cuda.empty_cache()
                 llm.wake_up()
             lora_req = LoRARequest(f"rl_step_{step}", step + 10, str(step_lora_dir))
             sync_s = time.perf_counter() - t_sync
@@ -334,8 +417,9 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
 
             # Sleep vLLM before backward pass
             t_sleep = time.perf_counter()
-            llm.sleep(level=1)
-            torch.cuda.empty_cache()
+            _sleep_vllm(llm)
+            if cpu_offload:
+                model.to("cuda")
             sleep_s = time.perf_counter() - t_sleep
 
             # Metrics across ALL rollouts (before DAPO filtering)
@@ -360,20 +444,20 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             max_seq_seen = 0
 
             if dapo.active_episodes:
+                # Hard gen-vs-train prefix equivalence + Guardrail #3 zero-truncation check on every episode
                 masked_batch = [
-                    build_assistant_loss_mask(
+                    assert_gen_train_equivalence(
                         tokenizer,
                         ep.messages,
+                        expected_prompt_lens=ep.prompt_tokens_per_turn or None,
                         max_seq_len=args.max_seq_len,
-                        strict_no_truncation=True,
                     )
                     for ep in dapo.active_episodes
                 ]
-                # Guardrail #3: hard-assert zero silent truncation
                 assert_zero_truncation(masked_batch)
                 max_seq_seen = max(m.seq_len for m in masked_batch)
 
-                # Pre-compute frozen pi_ref (disable_adapter -> exact SFT anchor) and old_logps
+                # Pre-compute frozen pi_ref (disable_adapter -> exact initial policy anchor) and old_logps
                 # Slice hidden states ONLY at assistant positions BEFORE lm_head (saves ~7 GiB VRAM!)
                 ref_lps = []
                 old_lps = []
@@ -388,13 +472,11 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                         tensors.append((inp, asst_labels, mask_bool))
 
                         with model.disable_adapter():
-                            r_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
-                            r_logits = model.base_model.model.lm_head(r_hid).float()
+                            r_logits = compute_assistant_logits(model, inp, mask_bool)
                             ref_lps.append(
                                 F.log_softmax(r_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
                             )
-                        o_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
-                        o_logits = model.base_model.model.lm_head(o_hid).float()
+                        o_logits = compute_assistant_logits(model, inp, mask_bool)
                         old_lps.append(
                             F.log_softmax(o_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
                         )
@@ -409,8 +491,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 ):
                     if asst_labels.numel() == 0:
                         continue
-                    p_hid = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
-                    pol_logits = model.base_model.model.lm_head(p_hid).float()
+                    pol_logits = compute_assistant_logits(model, inp, mask_bool)
                     pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
 
                     ratio = torch.exp(pol_lp - old_lp)
@@ -506,10 +587,10 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Multi-turn GRPO/DAPO RLVR trainer")
-    parser.add_argument("--base-model", default="models/qwen7b_sft_v2_merged")
+    parser.add_argument("--base-model", default="Qwen/Qwen3.5-9B")
     parser.add_argument("--tasks", default="data/tasks.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
-    parser.add_argument("--run-id", default="grpo_dapo_v1")
+    parser.add_argument("--run-id", default="grpo_dapo_qwen35_v1")
     parser.add_argument("--output-dir", default="checkpoints/rlvr")
     parser.add_argument("--work-dir", default="/tmp/repro_rl_work")
     parser.add_argument("--resume-from", default="")
@@ -517,7 +598,7 @@ def main() -> None:
     parser.add_argument("--tasks-per-step", type=int, default=4)
     parser.add_argument("--group-size", type=int, default=8)
     parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
-    parser.add_argument("--max-tokens", type=int, default=768)
+    parser.add_argument("--max-tokens", type=int, default=1536)
     parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--lr", type=float, default=5e-6)
@@ -526,7 +607,11 @@ def main() -> None:
     parser.add_argument("--clip-high", type=float, default=0.28)
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
-    parser.add_argument("--vllm-gpu-util", type=float, default=0.45)
+    parser.add_argument("--lora-include-linear-attn", action="store_true")
+    parser.add_argument("--vllm-gpu-util", type=float, default=0.75)
+    parser.add_argument("--cpu-offload-policy", action="store_true")
+    parser.add_argument("--no-cpu-offload-policy", action="store_true")
+    parser.add_argument("--disable-prefix-caching", action="store_true")
     parser.add_argument("--save-every", type=int, default=25)
     parser.add_argument("--no-dapo-filter", dest="dapo_filter", action="store_false")
     parser.add_argument("--only-test-sync", action="store_true")

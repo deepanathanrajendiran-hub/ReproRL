@@ -254,7 +254,10 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
 
     all_eps: List[EpisodeRecord] = []
     done_ids: set[str] = set()
-    if not args.no_resume:
+    if args.no_resume:
+        if ep_jsonl.exists():
+            ep_jsonl.unlink()
+    else:
         all_eps, done_ids = _load_existing_episodes(ep_jsonl)
         if done_ids:
             print(f"[resume] Loaded {len(all_eps)} episodes across {len(done_ids)} completed tasks from {ep_jsonl}")

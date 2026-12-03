@@ -37,10 +37,67 @@ MAX_CONTEXT_TOKENS = 16384
 
 THINK_OPEN, THINK_CLOSE = "<think>", "</think>"
 ACTION_OPEN, ACTION_CLOSE = "<action>", "</action>"
+IM_START, IM_END = "<|im_start|>", "<|im_end|>"
 STOP_SEQUENCES = [ACTION_CLOSE]
 # Length bounds for the <think> text of distilled SFT traces (2-4 short sentences).
 MIN_THINK_CHARS = 20
 MAX_THINK_CHARS = 800
+
+
+def should_open_think(tokenizer: Any) -> bool:
+    """True for native thinking models (Qwen3 / Qwen3.5) whose chat template expects `<think>\\n`."""
+    chat_tpl = str(getattr(tokenizer, "chat_template", "") or "")
+    return "enable_thinking" in chat_tpl
+
+
+def render_chat_prompt(
+    messages: Iterable[Dict[str, Any]],
+    *,
+    add_generation_prompt: bool = False,
+    open_think: bool = False,
+) -> str:
+    """Unified ChatML renderer shared by rollout generation (vLLM) and training (masking / GRPO).
+
+    Preserves `<think>...</think>` blocks across all prior assistant turns so that:
+      1. Multi-turn GRPO/SFT sees the exact same token prefixes as rollout generation.
+      2. vLLM automatic prefix caching remains valid across turns instead of invalidating on strip.
+      3. Incremental prefix masking never crashes on system-only prefixes (unlike Qwen3.5 default Jinja).
+    """
+    parts: List[str] = []
+    for msg in messages:
+        parts.append(f"{IM_START}{msg['role']}\n{msg['content']}{IM_END}\n")
+    if add_generation_prompt:
+        if open_think:
+            parts.append(f"{IM_START}assistant\n{THINK_OPEN}\n")
+        else:
+            parts.append(f"{IM_START}assistant\n")
+    return "".join(parts)
+
+
+def format_chat_messages(
+    tokenizer: Any,
+    messages: List[Dict[str, Any]],
+    *,
+    add_generation_prompt: bool = False,
+) -> str:
+    """Single source of truth for turning a message list into prompt text for both generation & training.
+
+    Uses `render_chat_prompt` for all ChatML tokenizers (Qwen2.5, Qwen3, Qwen3.5) so generation and
+    training are bit-identical and preserve `<think>` blocks; falls back to `tokenizer.apply_chat_template`
+    only for non-ChatML tokenizers or unit-test fakes without a Jinja `chat_template`.
+    """
+    chat_tpl = str(getattr(tokenizer, "chat_template", "") or "")
+    if IM_START in chat_tpl:
+        return render_chat_prompt(
+            messages,
+            add_generation_prompt=add_generation_prompt,
+            open_think=should_open_think(tokenizer),
+        )
+    return tokenizer.apply_chat_template(
+        messages,
+        tokenize=False,
+        add_generation_prompt=add_generation_prompt,
+    )
 
 SYSTEM_PROMPT = """\
 You are a code-review and bug-reproduction agent working inside a sandboxed Python repository.
@@ -246,6 +303,23 @@ def check_format_tokenization(
     return problems
 
 
+def get_untrained_added_token_ids(tokenizer: Any) -> set[int]:
+    """Return added-vocabulary token ids that should never appear as LoRA training targets.
+
+    Always allows chat-template end markers (`<|im_end|>`, `<|endoftext|>`). For native thinking models
+    (`should_open_think(tokenizer)`), also allows their trained `<think>` and `</think>` tokens.
+    """
+    added = set(tokenizer.get_added_vocab().values())
+    allowed_tokens = ["<|im_end|>", "<|endoftext|>"]
+    if should_open_think(tokenizer):
+        allowed_tokens.extend([THINK_OPEN, THINK_CLOSE])
+    for tok in allowed_tokens:
+        tid = tokenizer.convert_tokens_to_ids(tok)
+        if isinstance(tid, int) and tid >= 0:
+            added.discard(tid)
+    return added
+
+
 def assert_format_tokens_trained(tokenizer: Any) -> None:
     """Fail fast if the <think>/<action> format would be learned through added (untrained) tokens.
 
@@ -254,13 +328,7 @@ def assert_format_tokens_trained(tokenizer: Any) -> None:
     train dedicated `<think>` / `</think>` added tokens; those are allowed while `<action>` / `</action>`
     must still tokenize to ordinary BPE pieces.
     """
-    added = set(tokenizer.get_added_vocab().values())
-    chat_tpl = str(getattr(tokenizer, "chat_template", "") or "")
-    if "enable_thinking" in chat_tpl:
-        for tok in (THINK_OPEN, THINK_CLOSE):
-            tid = tokenizer.convert_tokens_to_ids(tok)
-            if isinstance(tid, int) and tid >= 0:
-                added.discard(tid)
+    added = get_untrained_added_token_ids(tokenizer)
     problems = check_format_tokenization(lambda s: tokenizer.encode(s, add_special_tokens=False), added)
     if problems:
         raise RuntimeError("Untrained-token guardrail failed:\n  " + "\n  ".join(problems))

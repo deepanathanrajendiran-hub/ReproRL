@@ -27,3 +27,17 @@
 - **Reward-hack audit** (`results/reward_hack_audit.json`): Quantify rollouts that fail on `C_bug` (`naive_single_commit_reward == 1.0`) but also fail on `C_fix` (`reward == 0.0`), plus 100% rejection of synthetic red-team exploits (`tests/test_reward_hacks.py`).
 - **Systems profiling** (`results/systems_profile.json`): `enable_prefix_caching=True` vs `False` throughput, cache hit rate, and step wall-clock breakdown.
 - **Learning dynamics** (`results/training_curves.json`): Per-step reward (buggy vs clean), KL divergence, `zero_variance_group_frac`, `truncated_frac`, and val checkpoint curve.
+
+---
+
+## Pre-Test Addendum (2026-12-03 — Decided Strictly on `val`; `test` Split Remains 100% Locked)
+All changes below were decided before any evaluation on the locked `test` split (`data/splits.json` SHA-256 unchanged: `0e3e59cb3c0503f22659d5d16a843ae82118d4bf1020b49836230da17ace50b5`):
+1. **Base Model Upgrade (`Qwen/Qwen2.5-Coder-7B-Instruct` → `Qwen/Qwen3.5-9B`)**:
+   - On unseen `val` repos, `Qwen/Qwen2.5-Coder-7B-Instruct` remained at `2.5%` BUG Pass@8 (`1/40` tasks) across Base (`0.0%`), SFT v1 (`2.5%`), and SFT v2 (`2.5%`, `100%` `<think>/<action>` format), providing insufficient live gradient mass (`2.5%`) for GRPO/DAPO.
+   - Zero-shot `Qwen/Qwen3.5-9B` cleared the Headroom Gate (`GO_RLVR`) on a 12-task stratified `val` sample (`50.0%` BUG Pass@8, `9.4%` Pass@1 vs `0/8` for SFT v2 on the same 12 tasks).
+   - Final pre-registered comparison on locked `test` compares **Base `Qwen/Qwen3.5-9B`** vs **RLVR `Qwen/Qwen3.5-9B`** (plus optional SFT baseline if used), evaluated under identical environment settings.
+2. **Protocol & Environment Updates (Identical Across All Evaluated Models)**:
+   - Action format: `<think>...</think>\n<action>{json}</action>` (plain ASCII `<action>` avoids untrained added-vocab markers; native `<think>`/`</think>` allowed for thinking models).
+   - Turn horizon & context: `MAX_TURNS = 8`, `MAX_CONTEXT_TOKENS = 16384`, per-observation turn counter (`[turn k/8 — N left; ...]`).
+   - Exploratory `run_pytest` tool: passes `-s` (`--capture=no`) so debug `print()` output is visible on passing runs, with head+tail (`40%/60%`) output capping to preserve both `print()` output and pytest's failure summary. **The dual-commit `/submit` reward verifier remains strictly unchanged (`-q --tb=short`, no `-s`).**
+   - Unified `<think>`-preserving ChatML template (`env.protocol.format_chat_messages`) shared identically between vLLM generation and GRPO/SFT loss masking, enforced via `assert_gen_train_equivalence`.

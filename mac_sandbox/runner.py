@@ -84,10 +84,20 @@ def parse_pytest_summary(stdout: str) -> Dict[str, int]:
     return counts
 
 
-def _cap_text(text: str, max_chars: int) -> str:
+def _cap_text(text: str, max_chars: int, *, mode: str = "head_tail", head_ratio: float = 0.40) -> str:
+    """Cap output length while preserving both early print() debug output and final pytest summary."""
     if len(text) <= max_chars:
         return text
-    return text[: max_chars - 24] + "\n...[truncated]..."
+    if mode == "head":
+        return text[: max_chars - 24] + "\n...[truncated]..."
+    marker = "\n...[truncated]...\n"
+    avail = max(0, max_chars - len(marker))
+    if mode == "tail":
+        return marker.lstrip("\n") + text[-avail:]
+    # head_tail: keep head_ratio at start (print() output) and remainder at end (traceback + summary)
+    head_n = int(avail * head_ratio)
+    tail_n = avail - head_n
+    return text[:head_n] + marker + text[-tail_n:]
 
 
 def _chmod_readable_tree(root: Path) -> None:

@@ -30,7 +30,19 @@ from env.masking import (
     build_assistant_loss_mask,
     shift_for_causal_lm,
 )
-from env.protocol import MAX_CONTEXT_TOKENS, assert_format_tokens_trained, untrained_token_hits
+from env.protocol import (
+    MAX_CONTEXT_TOKENS,
+    assert_format_tokens_trained,
+    get_untrained_added_token_ids,
+    untrained_token_hits,
+)
+from train.model_utils import (
+    assert_text_only_lora,
+    build_lora_config,
+    compute_assistant_logits,
+    inspect_text_linear_modules,
+    load_trainable_model,
+)
 
 os.environ.setdefault("TOKENIZERS_PARALLELISM", "false")
 
@@ -51,12 +63,11 @@ def load_and_verify_sft_dataset(
     assert rows, f"Empty SFT dataset: {sft_jsonl}"
 
     # Untrained-token guardrail: the LoRA does not train embeddings, so neither the format markers nor
-    # any assistant target token may be an added-vocabulary token (chat-template end tokens excepted).
+    # any assistant target token may be an untrained added-vocabulary token.
     untrained_ids: set[int] = set()
     if hasattr(tokenizer, "get_added_vocab"):
         assert_format_tokens_trained(tokenizer)
-        allowed = {tokenizer.convert_tokens_to_ids(t) for t in ("<|im_end|>", "<|endoftext|>")}
-        untrained_ids = set(tokenizer.get_added_vocab().values()) - allowed
+        untrained_ids = get_untrained_added_token_ids(tokenizer)
 
     encoded: List[Dict[str, Any]] = []
     masked_objs = []
@@ -140,30 +151,23 @@ def train_sft(args: argparse.Namespace) -> None:
             )
 
     print(f"[sft] Loading base model {args.model} in bfloat16...")
-    base_model = AutoModelForCausalLM.from_pretrained(
-        args.model,
-        dtype=torch.bfloat16,
-        attn_implementation="sdpa",
-        device_map={"": 0},
-    )
-    base_model.config.use_cache = False
-    base_model.gradient_checkpointing_enable(gradient_checkpointing_kwargs={"use_reentrant": False})
-    base_model.enable_input_require_grads()
+    base_model = load_trainable_model(args.model, device_map={"": 0})
+    print(f"[sft] Text linear modules: {inspect_text_linear_modules(base_model)}")
 
-    lora_cfg = LoraConfig(
+    lora_cfg = build_lora_config(
+        base_model,
         r=args.lora_r,
         lora_alpha=args.lora_alpha,
         lora_dropout=args.lora_dropout,
-        bias="none",
-        task_type="CAUSAL_LM",
-        target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
+        include_linear_attn=args.lora_include_linear_attn,
     )
     model = get_peft_model(base_model, lora_cfg)
     model.train()
+    attached = assert_text_only_lora(model)
 
     trainable = [p for p in model.parameters() if p.requires_grad]
     print(
-        f"[sft] LoRA r={args.lora_r} alpha={args.lora_alpha} | "
+        f"[sft] LoRA r={args.lora_r} alpha={args.lora_alpha} | attached={attached} | "
         f"trainable={sum(p.numel() for p in trainable)/1e6:.2f}M params"
     )
 
@@ -206,8 +210,7 @@ def train_sft(args: argparse.Namespace) -> None:
                 continue
 
             # Slice logits ONLY at assistant-masked positions BEFORE fp32 cast (saves ~7 GiB VRAM!)
-            hidden = model.base_model.model.model(input_ids=inp).last_hidden_state[0, mask_bool, :]
-            asst_logits = model.base_model.model.lm_head(hidden).float()
+            asst_logits = compute_assistant_logits(model, inp, mask_bool)
             asst_labels = labels[mask_bool]
             loss = F.cross_entropy(asst_logits, asst_labels, reduction="mean")
 
@@ -303,6 +306,11 @@ def main() -> None:
     parser.add_argument("--lora-r", type=int, default=16)
     parser.add_argument("--lora-alpha", type=int, default=32)
     parser.add_argument("--lora-dropout", type=float, default=0.05)
+    parser.add_argument(
+        "--lora-include-linear-attn",
+        action="store_true",
+        help="Also attach LoRA to hybrid linear-attention projections (e.g. Qwen3.5 Gated DeltaNet)",
+    )
     parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--log-every", type=int, default=5)
     parser.add_argument("--seed", type=int, default=42)

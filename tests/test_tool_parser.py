@@ -138,3 +138,54 @@ def test_real_qwen_tokenizer_encodes_format_with_ordinary_tokens() -> None:
     assert check_format_tokenization(lambda s: tok.encode(s, add_special_tokens=False).ids, added) == []
     # ...whereas the old <tool_call> markers are added-vocabulary tokens.
     assert untrained_token_hits(tok.encode("<tool_call>{}</tool_call>", add_special_tokens=False).ids, added)
+
+
+def test_parse_tool_call_tolerates_trailing_extra_brace_only() -> None:
+    tc = parse_tool_call('<think>\nCheck file.\n</think>\n<action>{"name":"grep","args":{"pattern":"x"}}}</action>')
+    assert tc is not None and tc.name == "grep" and tc.args == {"pattern": "x"}
+    assert parse_tool_call('<action>{"name":"grep","args":{"pattern":"x"}} trailing_garbage}</action>') is None
+
+
+def test_cap_text_head_tail_preserves_print_and_pytest_summary() -> None:
+    from mac_sandbox.runner import _cap_text
+
+    head = "DEBUG_PRINT_START: value=42\n" + ("a" * 1500)
+    tail = ("b" * 1500) + "\nFAILED test_repro.py::test_bug - AssertionError\n1 failed in 0.05s"
+    capped = _cap_text(head + tail, max_chars=2000)
+    assert len(capped) <= 2000
+    assert "DEBUG_PRINT_START: value=42" in capped
+    assert "FAILED test_repro.py::test_bug - AssertionError" in capped
+    assert "...[truncated]..." in capped
+
+
+def test_turn_footer_formatting() -> None:
+    from env.rollout import format_turn_footer
+
+    assert format_turn_footer(6, 8) == "\n[turn 6/8 — 2 left; submit on your last turn]"
+    assert format_turn_footer(7, 8) == "\n[turn 7/8 — 1 left; submit on your next turn]"
+    assert format_turn_footer(8, 8) == ""
+
+
+def test_native_thinking_guardrail_allows_trained_think_only() -> None:
+    from env.protocol import assert_format_tokens_trained
+
+    class _ThinkingTok:
+        chat_template = "{%- if enable_thinking %}<|im_start|>assistant\n<think>\n{%- endif %}"
+
+        def get_added_vocab(self) -> dict[str, int]:
+            return {"<|im_end|>": 151645, "<think>": 151667, "</think>": 151668, "<tool_call>": 151657}
+
+        def convert_tokens_to_ids(self, tok: str) -> int:
+            return self.get_added_vocab().get(tok, -1)
+
+        def encode(self, text: str, add_special_tokens: bool = False) -> list[int]:
+            ids = []
+            if "<think>" in text:
+                ids.append(151667)
+            if "</think>" in text:
+                ids.append(151668)
+            if "<tool_call>" in text:
+                ids.append(151657)
+            return ids or [10, 11]
+
+    assert_format_tokens_trained(_ThinkingTok())  # must not raise

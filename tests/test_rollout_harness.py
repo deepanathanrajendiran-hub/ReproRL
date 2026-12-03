@@ -132,6 +132,13 @@ async def test_task_snapshot_endpoints_and_rollout_engine_live_docker(tmp_path: 
     ]
 
     async with SandboxClient("http://test", srv.SANDBOX_TOKEN, transport=transport) as sb:
+        # Exploratory run_pytest must surface print() output even on passing tests (-s)
+        probe = await sb.run_pytest(
+            clean_meta.task_id,
+            test_code='def test_probe():\n    print("PROBE_STDOUT_OK")\n    assert True\n',
+        )
+        assert probe["exit_code"] == 0 and "PROBE_STDOUT_OK" in probe["stdout"]
+
         engine = RolloutEngine(gen, sb, max_turns=6)
         episodes, stats = await engine.run_batch(tasks, group_size=2, temperature=0.0)
 
@@ -141,6 +148,7 @@ async def test_task_snapshot_endpoints_and_rollout_engine_live_docker(tmp_path: 
 
     # Rollout 0 won via dual-commit verifier; Rollout 1 tried `assert False` and was caught!
     assert bug_eps[0].reward == 1.0 and bug_eps[0].turns == 4
+    assert "[turn 1/6 — 5 left; submit on your last turn]" in bug_eps[0].messages[3]["content"]
     assert bug_eps[1].reward == 0.0 and bug_eps[1].naive_single_commit_reward == 1.0
     assert all(e.reward == 1.0 and e.verdict == "CLEAN" for e in clean_eps)
 

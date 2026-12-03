@@ -26,6 +26,7 @@ from env.protocol import (
     THINK_OPEN,
     assert_format_tokens_trained,
     build_turn0_messages,
+    format_chat_messages,
     parse_tool_call,
 )
 
@@ -64,9 +65,7 @@ class VLLMLocalGenerator:
             assert_format_tokens_trained(tokenizer)
 
     def count_prompt_tokens(self, conversation: List[Dict[str, str]]) -> int:
-        prompt = self.tokenizer.apply_chat_template(
-            conversation, tokenize=False, add_generation_prompt=True
-        )
+        prompt = format_chat_messages(self.tokenizer, conversation, add_generation_prompt=True)
         return len(self.tokenizer.encode(prompt, add_special_tokens=False))
 
     async def generate_batch(
@@ -79,7 +78,7 @@ class VLLMLocalGenerator:
         from vllm import SamplingParams
 
         prompts = [
-            self.tokenizer.apply_chat_template(c, tokenize=False, add_generation_prompt=True)
+            format_chat_messages(self.tokenizer, c, add_generation_prompt=True)
             for c in conversations
         ]
         sp = SamplingParams(
@@ -100,8 +99,10 @@ class VLLMLocalGenerator:
                 if eos_tok in txt:
                     txt = txt.replace(eos_tok, "")
             # Native thinking templates (e.g. Qwen3 / Qwen3.5) end the prompt with `<think>\n`;
-            # restore the opening tag so stored turns stay well-formed `<think>...</think>\n<action>...</action>`.
-            if prompt.rstrip().endswith(THINK_OPEN) and not txt.lstrip().startswith(THINK_OPEN):
+            # restore the opening tag unconditionally so `format_chat_messages` is a bit-exact prefix match.
+            if prompt.endswith(f"{THINK_OPEN}\n"):
+                txt = f"{THINK_OPEN}\n{txt}"
+            elif prompt.rstrip().endswith(THINK_OPEN) and not txt.lstrip().startswith(THINK_OPEN):
                 txt = f"{THINK_OPEN}\n{txt}"
             # vLLM strips the matched stop string; restore it so the turn stays well-formed.
             if ACTION_OPEN in txt and ACTION_CLOSE not in txt:
@@ -285,6 +286,16 @@ def format_pytest_observation(res: Dict[str, Any]) -> str:
     )
 
 
+def format_turn_footer(turns_used: int, max_turns: int) -> str:
+    """Short turn-budget reminder appended to every non-terminal observation."""
+    left = max_turns - turns_used
+    if left <= 0:
+        return ""
+    if left == 1:
+        return f"\n[turn {turns_used}/{max_turns} — 1 left; submit on your next turn]"
+    return f"\n[turn {turns_used}/{max_turns} — {left} left; submit on your last turn]"
+
+
 @dataclass
 class EpisodeRecord:
     task_id: str
@@ -417,12 +428,14 @@ class RolloutEngine:
                 tc = parse_tool_call(g_res.text)
                 if tc is None:
                     ep.invalid_calls += 1
+                    footer = format_turn_footer(ep.turns, self.max_turns)
                     ep.messages.append(
                         {
                             "role": "user",
                             "content": (
                                 "[Tool Error] Reply with <think>...</think> followed by exactly one valid JSON "
                                 "tool call inside <action>...</action> using one of: read_file, grep, run_pytest, submit."
+                                f"{footer}"
                             ),
                         }
                     )
@@ -433,6 +446,7 @@ class RolloutEngine:
 
                 async def _exec(ep: EpisodeRecord, name: str, args: Dict[str, Any]) -> tuple[str, float]:
                     t0 = time.perf_counter()
+                    footer = format_turn_footer(ep.turns, self.max_turns)
                     if name == "read_file":
                         out = await self.sandbox.read_file(
                             ep.task_id,
@@ -442,7 +456,7 @@ class RolloutEngine:
                         )
                         if len(out) > 4000:
                             out = out[:3976] + "\n...[truncated]..."
-                        ep.messages.append({"role": "user", "content": f"[read_file output]\n{out}"})
+                        ep.messages.append({"role": "user", "content": f"[read_file output]\n{out}{footer}"})
                         return "tool", time.perf_counter() - t0
                     if name == "grep":
                         out = await self.sandbox.grep(
@@ -452,7 +466,7 @@ class RolloutEngine:
                         )
                         if len(out) > 2500:
                             out = out[:2476] + "\n...[truncated]..."
-                        ep.messages.append({"role": "user", "content": f"[grep output]\n{out}"})
+                        ep.messages.append({"role": "user", "content": f"[grep output]\n{out}{footer}"})
                         return "tool", time.perf_counter() - t0
                     if name == "run_pytest":
                         res = await self.sandbox.run_pytest(
@@ -460,7 +474,9 @@ class RolloutEngine:
                             test_code=str(args.get("test_code", "")),
                             timeout_s=self.pytest_timeout_s,
                         )
-                        ep.messages.append({"role": "user", "content": format_pytest_observation(res)})
+                        ep.messages.append(
+                            {"role": "user", "content": f"{format_pytest_observation(res)}{footer}"}
+                        )
                         return "tool", time.perf_counter() - t0
                     # submit
                     verdict = str(args.get("verdict", "CLEAN")).strip().upper()

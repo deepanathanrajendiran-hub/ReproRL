@@ -201,6 +201,8 @@ async def task_run_pytest(task_id: str, req: TaskRunPytestRequest) -> RunPytestR
             repo_venv=venv_name,
             timeout_s=req.timeout_s,
             output_cap=req.output_cap,
+            # Exploratory tool shows print() stdout (-s); dual-commit /submit verifier stays strictly without -s.
+            pytest_args=["-s", "-q", "--tb=short"],
         )
     except KeyError as e:
         raise HTTPException(status_code=404, detail=str(e))
