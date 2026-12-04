@@ -330,6 +330,7 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
                 "config": {
                     "split": args.split,
                     "model": args.model,
+                    "lora_path": args.lora_path or None,
                     "group_size": args.group_size,
                     "max_turns": args.max_turns,
                     "temperature": args.temperature,

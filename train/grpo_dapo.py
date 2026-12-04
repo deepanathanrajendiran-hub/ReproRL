@@ -17,15 +17,16 @@ import argparse
 import asyncio
 import gc
 import json
+import math
 import os
 import random
 import shutil
 import subprocess
 import time
 from collections import defaultdict
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import httpx
 
@@ -103,8 +104,114 @@ def schulman_k3_kl(ref_logp, pol_logp):
     """Exact non-negative Schulman k3 KL estimator: exp(ref - pol) - (ref - pol) - 1."""
     import torch
 
-    log_r = ref_logp - pol_logp
+    log_r = torch.clamp(ref_logp - pol_logp, -20.0, 20.0)
     return torch.exp(log_r) - log_r - 1.0
+
+
+class EpochTaskSampler:
+    """Epoch-shuffled without-replacement sampler so multi-epoch runs cover every task evenly."""
+
+    def __init__(self, pool: Sequence[Dict[str, Any]], rng: random.Random) -> None:
+        self._pool = list(pool)
+        self._rng = rng
+        self._queue: List[Dict[str, Any]] = []
+
+    def sample(self, k: int) -> List[Dict[str, Any]]:
+        if not self._pool or k <= 0:
+            return []
+        picked: List[Dict[str, Any]] = []
+        picked_ids: set[str] = set()
+        target = min(k, len(self._pool))
+        while len(picked) < target:
+            if not self._queue:
+                self._queue = list(self._pool)
+                self._rng.shuffle(self._queue)
+            item = self._queue.pop()
+            tid = str(item.get("task_id", id(item)))
+            if tid in picked_ids:
+                self._queue.insert(0, item)
+                continue
+            picked_ids.add(tid)
+            picked.append(item)
+        return picked
+
+
+def compute_lora_delta_w_fro(
+    pairs: Sequence[Tuple[Any, Any]], *, scale: float
+) -> float:
+    """Exact Frobenius norm sqrt(sum ||scale * (B @ A)||_F^2) via low-rank trace identity.
+
+    Uses `||scale * (B @ A)||_F^2 = scale^2 * tr((B^T B)(A A^T))`, multiplying only `(r, r)` matrices
+    with zero dense `(out, in)` materialization.
+    """
+    import torch
+
+    sq_sum = 0.0
+    scale_sq = float(scale) ** 2
+    with torch.no_grad():
+        for a_mat, b_mat in pairs:
+            a_f = a_mat.detach().float()
+            b_f = b_mat.detach().float()
+            btb = b_f.T @ b_f
+            aat = a_f @ a_f.T
+            sq_sum += scale_sq * float((btb * aat).sum().item())
+    return math.sqrt(max(0.0, sq_sum))
+
+
+def snapshot_trainable_params(model: Any) -> Dict[str, Any]:
+    """Return detached float32 CPU snapshots of all trainable parameters for movement tracking."""
+    return {
+        name: p.detach().float().cpu().clone()
+        for name, p in model.named_parameters()
+        if p.requires_grad
+    }
+
+
+def compute_adapter_movement(
+    model: Any,
+    init_params: Dict[str, Any],
+    prev_params: Dict[str, Any],
+    *,
+    lora_scale: float,
+) -> Dict[str, float]:
+    """Measure total adapter displacement from init, single-step delta, lora_B norm, and exact ||ΔW||_F."""
+    import torch
+
+    init_sq = 0.0
+    step_sq = 0.0
+    b_sq = 0.0
+    lora_a: Dict[str, Any] = {}
+    lora_b: Dict[str, Any] = {}
+
+    with torch.no_grad():
+        for name, p in model.named_parameters():
+            if not p.requires_grad:
+                continue
+            cur = p.detach().float().cpu()
+            if name in init_params:
+                d_init = cur - init_params[name]
+                init_sq += float((d_init * d_init).sum().item())
+            if name in prev_params:
+                d_step = cur - prev_params[name]
+                step_sq += float((d_step * d_step).sum().item())
+            prev_params[name] = cur
+
+            if ".lora_A." in name:
+                prefix = name.split(".lora_A.", 1)[0]
+                lora_a[prefix] = p
+            elif ".lora_B." in name:
+                prefix = name.split(".lora_B.", 1)[0]
+                lora_b[prefix] = p
+                b_sq += float((cur * cur).sum().item())
+
+    pairs = [(lora_a[k], lora_b[k]) for k in lora_a if k in lora_b]
+    dw_fro = compute_lora_delta_w_fro(pairs, scale=lora_scale)
+    return {
+        "adapter_l2": round(math.sqrt(max(0.0, init_sq)), 6),
+        "lora_b_l2": round(math.sqrt(max(0.0, b_sq)), 6),
+        "step_delta_l2": round(math.sqrt(max(0.0, step_sq)), 6),
+        "effective_delta_w_fro": round(dw_fro, 6),
+    }
 
 
 def gpu_mem_gb() -> Tuple[float, float]:
@@ -352,9 +459,15 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     train_tasks = [all_tasks[tid] for tid in splits["task_ids"]["train"] if tid in all_tasks]
     for t in train_tasks:
         assert t["repo_key"] in train_repos
+    val_tasks = [all_tasks[tid] for tid in splits["task_ids"]["val"] if tid in all_tasks]
+    for t in val_tasks:
+        assert t["repo_key"] in val_repos
     bug_pool = [t for t in train_tasks if t["is_buggy"]]
     clean_pool = [t for t in train_tasks if not t["is_buggy"]]
-    print(f"[rlvr] Loaded train pool: {len(train_tasks)} tasks ({len(bug_pool)} BUG, {len(clean_pool)} CLEAN)")
+    print(
+        f"[rlvr] Loaded train pool: {len(train_tasks)} tasks ({len(bug_pool)} BUG, {len(clean_pool)} CLEAN) | "
+        f"val pool: {len(val_tasks)} tasks"
+    )
 
     tokenizer = AutoTokenizer.from_pretrained(args.base_model)
     if hasattr(tokenizer, "get_added_vocab"):
@@ -374,17 +487,40 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
         enable_sleep_mode=True,
         enable_lora=True,
         max_lora_rank=max(32, args.lora_r),
-        max_loras=2,
+        max_loras=4,
     )
     llm = LLM(**vllm_kwargs)
+    vllm_asleep = False
+
+    def _ensure_vllm_asleep() -> float:
+        nonlocal vllm_asleep
+        if vllm_asleep:
+            return 0.0
+        t0 = time.perf_counter()
+        _sleep_vllm(llm)
+        vllm_asleep = True
+        return time.perf_counter() - t0
+
+    def _ensure_vllm_awake() -> float:
+        nonlocal vllm_asleep
+        if not vllm_asleep:
+            return 0.0
+        t0 = time.perf_counter()
+        if cpu_offload:
+            model.to("cpu")
+        torch.cuda.empty_cache()
+        llm.wake_up()
+        vllm_asleep = False
+        return time.perf_counter() - t0
 
     # Sleep vLLM while loading training policy, then wake for Guardrail #1 sync test
-    _sleep_vllm(llm)
+    _ensure_vllm_asleep()
 
     base_model = load_trainable_model(args.base_model, device_map={"": 0})
     print(f"[rlvr] Text linear modules: {inspect_text_linear_modules(base_model)}")
 
     start_step = 1
+    resume_dir: Optional[Path] = None
     if args.resume_from:
         resume_dir = Path(args.resume_from)
         model = PeftModel.from_pretrained(base_model, resume_dir / "adapter", is_trainable=True)
@@ -403,12 +539,30 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     model.train()
     attached = assert_text_only_lora(model)
 
+    active_peft_cfg = model.peft_config.get("default")
+    eff_r = int(getattr(active_peft_cfg, "r", args.lora_r))
+    eff_alpha = float(getattr(active_peft_cfg, "lora_alpha", args.lora_alpha))
+    lora_scale = eff_alpha / max(1, eff_r)
+
     trainable = [p for p in model.parameters() if p.requires_grad]
     print(
-        f"[rlvr] LoRA r={args.lora_r} alpha={args.lora_alpha} | attached={attached} | "
-        f"trainable={sum(p.numel() for p in trainable)/1e6:.2f}M params"
+        f"[rlvr] LoRA r={eff_r} alpha={eff_alpha:g} (scale={lora_scale:g}) | attached={attached} | "
+        f"trainable={sum(p.numel() for p in trainable)/1e6:.2f}M params | "
+        f"lr={args.lr:g} ppo_epochs={args.ppo_epochs} tasks/step={args.tasks_per_step}x{args.group_size}"
     )
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, betas=(0.9, 0.99), weight_decay=0.0)
+    if resume_dir is not None:
+        opt_path = resume_dir / "optimizer.pt"
+        if opt_path.exists():
+            optimizer.load_state_dict(torch.load(opt_path, map_location="cuda", weights_only=False))
+            for pg in optimizer.param_groups:
+                pg["lr"] = args.lr
+            print(f"[rlvr] Restored AdamW optimizer state from {opt_path} (lr={args.lr:g})")
+        rng_path = resume_dir / "rng_state.json"
+        if rng_path.exists():
+            rs = json.loads(rng_path.read_text(encoding="utf-8"))
+            rng.setstate((rs["version"], tuple(rs["internalstate"]), rs["gauss_next"]))
+            print(f"[rlvr] Restored task sampler RNG state from {rng_path}")
 
     # Verify template equivalence + backbone slicing + backward pass (and 12k benchmark on --only-test-sync)
     _verify_single_step_backward_and_template(
@@ -420,10 +574,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     # 3. Guardrail #1: Verify live vLLM LoRA weight sync BEFORE Step 1
     live_lora_root = Path(args.work_dir) / "live_lora"
     live_lora_root.mkdir(parents=True, exist_ok=True)
-    if cpu_offload:
-        model.to("cpu")
-        torch.cuda.empty_cache()
-    llm.wake_up()
+    _ensure_vllm_awake()
     verify_live_lora_sync(llm, model, live_lora_root)
 
     if args.only_test_sync:
@@ -434,16 +585,21 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     ckpt_root = Path(args.output_dir) / args.run_id
     ckpt_root.mkdir(parents=True, exist_ok=True)
 
+    # Snapshot initial & rolling LoRA params for exact per-step movement tracking (CPU float32, ~116 MB)
+    init_params = snapshot_trainable_params(model)
+    prev_params = {k: v.clone() for k, v in init_params.items()}
+    bug_sampler = EpochTaskSampler(bug_pool, rng)
+    clean_sampler = EpochTaskSampler(clean_pool, rng)
+    last_opt_ckpt: Optional[Path] = None
+
     async with SandboxClient(args.sandbox_url, args.sandbox_token, timeout_s=90.0) as sb:
         for step in range(start_step, args.total_steps + 1):
             t_step0 = time.perf_counter()
 
-            # Balanced batch sampling (~65% BUG, ~35% CLEAN per step)
+            # Balanced epoch-shuffled batch sampling (~65% BUG, ~35% CLEAN per step)
             n_clean = max(1, round(args.tasks_per_step * 0.35))
             n_bug = max(1, args.tasks_per_step - n_clean)
-            batch_tasks = rng.sample(bug_pool, min(n_bug, len(bug_pool))) + rng.sample(
-                clean_pool, min(n_clean, len(clean_pool))
-            )
+            batch_tasks = bug_sampler.sample(n_bug) + clean_sampler.sample(n_clean)
             rng.shuffle(batch_tasks)
 
             # Save current RL LoRA adapter for live vLLM rollout sync
@@ -457,11 +613,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             if old_dir.exists():
                 shutil.rmtree(old_dir, ignore_errors=True)
 
-            if step > start_step:
-                if cpu_offload:
-                    model.to("cpu")
-                torch.cuda.empty_cache()
-                llm.wake_up()
+            _ensure_vllm_awake()
             lora_req = LoRARequest(f"rl_step_{step}", step + 10, str(step_lora_dir))
             sync_s = time.perf_counter() - t_sync
 
@@ -481,11 +633,9 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             )
 
             # Sleep vLLM before backward pass
-            t_sleep = time.perf_counter()
-            _sleep_vllm(llm)
+            sleep_s = _ensure_vllm_asleep()
             if cpu_offload:
                 model.to("cuda")
-            sleep_s = time.perf_counter() - t_sleep
 
             # Metrics across ALL rollouts (before DAPO filtering)
             bug_eps = [e for e in episodes if e.is_buggy]
@@ -504,8 +654,10 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
 
             t_bwd = time.perf_counter()
             kl_mean = 0.0
+            kl_pre = 0.0
             pg_loss_mean = 0.0
             grad_norm = 0.0
+            ratio_clip_frac = 0.0
             max_seq_seen = 0
 
             if dapo.active_episodes:
@@ -530,12 +682,12 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 assert_zero_truncation(masked_batch)
                 max_seq_seen = max(m.seq_len for m in masked_batch)
 
-                # Pre-compute frozen pi_ref (disable_adapter -> exact initial policy anchor) and old_logps
-                # Slice hidden states ONLY at assistant positions BEFORE lm_head (saves ~7 GiB VRAM!)
+                # Pre-compute frozen pi_ref ONCE (disable_adapter -> exact initial policy anchor).
+                # Slice hidden states ONLY at assistant positions BEFORE lm_head (saves ~7 GiB VRAM!).
+                # `old_lps` is captured from ppo_ep==0 (lora_dropout=0.0 -> exact match, saves 1 full fwd pass!).
                 ref_lps = []
-                old_lps = []
                 tensors = []
-                with torch.no_grad():
+                with torch.no_grad(), model.disable_adapter():
                     for mt in masked_batch:
                         inp_l, lbl_l, msk_l = shift_for_causal_lm(mt.input_ids, mt.loss_mask)
                         inp = torch.tensor([inp_l], device="cuda", dtype=torch.long)
@@ -544,49 +696,73 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                         asst_labels = labels[mask_bool]
                         tensors.append((inp, asst_labels, mask_bool))
 
-                        with model.disable_adapter():
-                            r_logits = compute_assistant_logits(model, inp, mask_bool)
-                            ref_lps.append(
-                                F.log_softmax(r_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
-                            )
-                        o_logits = compute_assistant_logits(model, inp, mask_bool)
-                        old_lps.append(
-                            F.log_softmax(o_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
+                        r_logits = compute_assistant_logits(model, inp, mask_bool)
+                        ref_lps.append(
+                            F.log_softmax(r_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
                         )
 
-                # GRPO/DAPO clipped surrogate + assistant-masked Schulman k3 KL backward pass
-                optimizer.zero_grad(set_to_none=True)
+                # Multi-epoch GRPO/DAPO clipped surrogate + assistant-masked Schulman k3 KL backward pass
                 n_act = len(tensors)
-                kl_vals: List[float] = []
-                pg_vals: List[float] = []
-                for (inp, asst_labels, mask_bool), ref_lp, old_lp, adv_val in zip(
-                    tensors, ref_lps, old_lps, dapo.advantages
-                ):
-                    if asst_labels.numel() == 0:
-                        continue
-                    pol_logits = compute_assistant_logits(model, inp, mask_bool)
-                    pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
+                n_epochs = max(1, int(args.ppo_epochs))
+                old_lps: List[Optional[Any]] = [None] * n_act
+                gnorms: List[float] = []
 
-                    ratio = torch.exp(pol_lp - old_lp)
-                    # Asymmetric DAPO clip-higher: [1 - clip_low, 1 + clip_high]
-                    clipped = torch.clamp(ratio, 1.0 - args.clip_low, 1.0 + args.clip_high)
-                    pg_loss = -torch.minimum(ratio * adv_val, clipped * adv_val).mean()
+                for ppo_ep in range(n_epochs):
+                    optimizer.zero_grad(set_to_none=True)
+                    kl_vals: List[float] = []
+                    pg_vals: List[float] = []
+                    clipped_toks = 0
+                    total_asst_toks = 0
 
-                    kl_loss = schulman_k3_kl(ref_lp, pol_lp).mean()
+                    for idx, ((inp, asst_labels, mask_bool), ref_lp, adv_val) in enumerate(
+                        zip(tensors, ref_lps, dapo.advantages)
+                    ):
+                        if asst_labels.numel() == 0:
+                            continue
+                        pol_logits = compute_assistant_logits(model, inp, mask_bool)
+                        pol_lp = F.log_softmax(pol_logits, dim=-1).gather(-1, asst_labels.unsqueeze(-1)).squeeze(-1)
 
-                    loss = (pg_loss + args.kl_beta * kl_loss) / n_act
-                    loss.backward()
-                    pg_vals.append(float(pg_loss.item()))
-                    kl_vals.append(float(kl_loss.item()))
+                        if ppo_ep == 0:
+                            old_lp = pol_lp.detach()
+                            old_lps[idx] = old_lp
+                        else:
+                            old_lp = old_lps[idx]
 
-                grad_norm = float(torch.nn.utils.clip_grad_norm_(trainable, 1.0).item())
-                optimizer.step()
-                optimizer.zero_grad(set_to_none=True)
-                kl_mean = sum(kl_vals) / len(kl_vals)
-                pg_loss_mean = sum(pg_vals) / len(pg_vals)
+                        ratio = torch.exp(torch.clamp(pol_lp - old_lp, -20.0, 20.0))
+                        # Asymmetric DAPO clip-higher: [1 - clip_low, 1 + clip_high]
+                        lo, hi = 1.0 - args.clip_low, 1.0 + args.clip_high
+                        clipped = torch.clamp(ratio, lo, hi)
+                        pg_loss = -torch.minimum(ratio * adv_val, clipped * adv_val).mean()
+                        kl_loss = schulman_k3_kl(ref_lp, pol_lp).mean()
+
+                        if ppo_ep > 0:
+                            with torch.no_grad():
+                                if adv_val > 0:
+                                    clipped_toks += int((ratio > hi).sum().item())
+                                elif adv_val < 0:
+                                    clipped_toks += int((ratio < lo).sum().item())
+                                total_asst_toks += int(asst_labels.numel())
+
+                        loss = (pg_loss + args.kl_beta * kl_loss) / n_act
+                        loss.backward()
+                        pg_vals.append(float(pg_loss.item()))
+                        kl_vals.append(float(kl_loss.item()))
+
+                    gnorms.append(float(torch.nn.utils.clip_grad_norm_(trainable, 1.0).item()))
+                    optimizer.step()
+                    optimizer.zero_grad(set_to_none=True)
+                    ep_kl = sum(kl_vals) / max(1, len(kl_vals))
+                    if ppo_ep == 0:
+                        kl_pre = ep_kl
+                    kl_mean = ep_kl
+                    pg_loss_mean = sum(pg_vals) / max(1, len(pg_vals))
+                    ratio_clip_frac = (clipped_toks / total_asst_toks) if total_asst_toks > 0 else 0.0
+
+                grad_norm = sum(gnorms) / max(1, len(gnorms))
                 del tensors, ref_lps, old_lps
                 torch.cuda.empty_cache()
 
+            move = compute_adapter_movement(model, init_params, prev_params, lora_scale=lora_scale)
             bwd_s = time.perf_counter() - t_bwd
             step_total_s = time.perf_counter() - t_step0
             smi_used, smi_total = gpu_mem_gb()
@@ -594,8 +770,9 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             print(
                 f"[rlvr] step={step}/{args.total_steps} | rew={all_rew:.3f} (bug={bug_rew:.3f}, clean={clean_rew:.3f}) | "
                 f"zv_grp={dapo.zero_var_frac:.2f} ({dapo.zero_var_groups}/{dapo.total_groups}) | "
-                f"kl={kl_mean:.5f} | gnorm={grad_norm:.3f} | inv={inv_rate:.3f} | "
-                f"cache={cache_rate:.2f} | naive_fp={naive_fp} | max_len={max_seq_seen} | "
+                f"kl={kl_mean:.5f} (pre={kl_pre:.5f}) | clip={ratio_clip_frac:.3f} | gnorm={grad_norm:.3f} | "
+                f"dw_fro={move['effective_delta_w_fro']:.4f} b_l2={move['lora_b_l2']:.4f} d_step={move['step_delta_l2']:.4f} | "
+                f"inv={inv_rate:.3f} | cache={cache_rate:.2f} | naive_fp={naive_fp} | max_len={max_seq_seen} | "
                 f"vram={smi_used:.1f}/{smi_total:.0f}G | "
                 f"t={step_total_s:.1f}s (gen={r_stats.gen_s:.1f}s tool={r_stats.tool_s:.1f}s ver={r_stats.verify_s:.1f}s bwd={bwd_s:.1f}s)"
             )
@@ -606,9 +783,16 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 "clean_reward_mean": round(clean_rew, 4),
                 "zero_variance_group_frac": round(dapo.zero_var_frac, 4),
                 "active_trajectories": len(dapo.active_episodes),
+                "ppo_epochs": max(1, int(args.ppo_epochs)),
                 "kl": round(kl_mean, 6),
+                "kl_pre": round(kl_pre, 6),
+                "ratio_clip_frac": round(ratio_clip_frac, 4),
                 "pg_loss": round(pg_loss_mean, 5),
                 "grad_norm": round(grad_norm, 4),
+                "adapter_l2": move["adapter_l2"],
+                "lora_b_l2": move["lora_b_l2"],
+                "step_delta_l2": move["step_delta_l2"],
+                "effective_delta_w_fro": move["effective_delta_w_fro"],
                 "invalid_tool_rate": round(inv_rate, 4),
                 "prefix_cache_hit_rate": round(cache_rate, 4),
                 "naive_single_commit_fp": naive_fp,
@@ -639,16 +823,43 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             except Exception as e:
                 print(f"[warn] telemetry mirror failed: {e}")
 
-            # Periodic off-Colab checkpoint save
-            if step % args.save_every == 0 or step == args.total_steps:
+            do_val = args.val_every > 0 and (step % args.val_every == 0 or step == args.total_steps)
+            do_save = (step % args.save_every == 0) or (step == args.total_steps) or do_val
+            saved_adapter_dir: Optional[Path] = None
+
+            # Periodic checkpoint save (adapter + tokenizer + trainer/optimizer/RNG state for seamless resume)
+            if do_save:
                 s_dir = ckpt_root / f"step_{step}"
                 a_dir = s_dir / "adapter"
                 a_dir.mkdir(parents=True, exist_ok=True)
                 model.save_pretrained(a_dir)
                 tokenizer.save_pretrained(a_dir)
                 (s_dir / "trainer_state.json").write_text(
-                    json.dumps({"step": step, "run_id": args.run_id, "base_model": args.base_model}, indent=2)
+                    json.dumps(
+                        {
+                            "step": step,
+                            "run_id": args.run_id,
+                            "base_model": args.base_model,
+                            "lr": args.lr,
+                            "ppo_epochs": args.ppo_epochs,
+                            "tasks_per_step": args.tasks_per_step,
+                            "effective_delta_w_fro": move["effective_delta_w_fro"],
+                            "lora_b_l2": move["lora_b_l2"],
+                            "kl": round(kl_mean, 6),
+                        },
+                        indent=2,
+                    )
                 )
+                opt_ckpt = s_dir / "optimizer.pt"
+                torch.save(optimizer.state_dict(), opt_ckpt)
+                if last_opt_ckpt is not None and last_opt_ckpt != opt_ckpt and last_opt_ckpt.exists():
+                    last_opt_ckpt.unlink(missing_ok=True)
+                last_opt_ckpt = opt_ckpt
+                rs_ver, rs_int, rs_gauss = rng.getstate()
+                (s_dir / "rng_state.json").write_text(
+                    json.dumps({"version": rs_ver, "internalstate": list(rs_int), "gauss_next": rs_gauss})
+                )
+                saved_adapter_dir = a_dir
                 print(f"[ckpt] Saved local step {step} -> {s_dir}")
                 _push_checkpoint(
                     a_dir,
@@ -658,6 +869,94 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                     sandbox_url=args.sandbox_url,
                     sandbox_token=args.sandbox_token,
                 )
+
+            # Optional in-process full 60-task `val` evaluation (reuses warm vLLM engine, zero reload!)
+            if do_val and val_tasks and saved_adapter_dir is not None:
+                from eval.headroom_gate import summarize_headroom
+
+                t_val0 = time.perf_counter()
+                _ensure_vllm_awake()
+                val_lora_req = LoRARequest(f"val_step_{step}", step + 10000, str(saved_adapter_dir))
+                val_gen = VLLMLocalGenerator(
+                    llm=llm,
+                    tokenizer=tokenizer,
+                    lora_request=val_lora_req,
+                    max_model_len=args.max_seq_len,
+                )
+                val_engine = RolloutEngine(val_gen, sb, max_turns=args.max_turns, pytest_timeout_s=10.0)
+                val_out_dir = Path(args.val_out_dir)
+                val_out_dir.mkdir(parents=True, exist_ok=True)
+                val_json = val_out_dir / f"headroom_gate_val_{args.run_id}_step{step}.json"
+                val_ep_jsonl = val_out_dir / f"headroom_gate_val_{args.run_id}_step{step}.episodes.jsonl"
+                if val_ep_jsonl.exists():
+                    val_ep_jsonl.unlink()
+
+                val_eps: List[EpisodeRecord] = []
+                n_val_batches = math.ceil(len(val_tasks) / args.val_batch_size)
+                print(
+                    f"[val] Starting full val eval at step {step}: {len(val_tasks)} tasks x {args.group_size} "
+                    f"(batch_size={args.val_batch_size})..."
+                )
+                for vb in range(n_val_batches):
+                    vchunk = val_tasks[vb * args.val_batch_size : (vb + 1) * args.val_batch_size]
+                    veps, vstats = await val_engine.run_batch(
+                        vchunk,
+                        group_size=args.group_size,
+                        temperature=args.temperature,
+                        max_tokens=args.max_tokens,
+                    )
+                    val_eps.extend(veps)
+                    with val_ep_jsonl.open("a", encoding="utf-8") as vf:
+                        for ve in veps:
+                            vf.write(json.dumps(asdict(ve)) + "\n")
+                    v_rew = sum(e.reward for e in veps) / max(1, len(veps))
+                    print(
+                        f"[val] step={step} batch {vb + 1}/{n_val_batches}: rew={v_rew:.3f} | "
+                        f"t={vstats.total_s:.1f}s (gen={vstats.gen_s:.1f}s tool={vstats.tool_s:.1f}s ver={vstats.verify_s:.1f}s)"
+                    )
+
+                val_summary = summarize_headroom(val_eps, k_values=(1, 4, min(8, args.group_size)))
+                val_json.write_text(
+                    json.dumps(
+                        {
+                            "config": {
+                                "split": "val",
+                                "model": args.base_model,
+                                "run_id": args.run_id,
+                                "step": step,
+                                "lora_path": str(saved_adapter_dir),
+                                "group_size": args.group_size,
+                                "max_turns": args.max_turns,
+                                "temperature": args.temperature,
+                            },
+                            "summary": val_summary,
+                        },
+                        indent=2,
+                    )
+                    + "\n",
+                    encoding="utf-8",
+                )
+                val_min = (time.perf_counter() - t_val0) / 60.0
+                print(
+                    f"[val] COMPLETE step={step} ({val_min:.1f} min) | "
+                    f"BUG pass@1={val_summary['bug_metrics'].get('pass@1'):.4f} "
+                    f"pass@4={val_summary['bug_metrics'].get('pass@4'):.4f} "
+                    f"pass@8={val_summary['bug_metrics'].get('pass@8'):.4f} | "
+                    f"CLEAN={val_summary['clean_restraint_acc']:.4f} | "
+                    f"inv={val_summary['invalid_tool_rate']:.4f} | "
+                    f"turns={val_summary['avg_turns_to_solve']} | saved -> {val_json}"
+                )
+                try:
+                    await sb._post_retry(
+                        "/telemetry",
+                        {
+                            "run_id": f"{args.run_id}_val",
+                            "step": step,
+                            "metrics": val_summary,
+                        },
+                    )
+                except Exception as e:
+                    print(f"[warn] val telemetry mirror failed: {e}")
 
     del model, base_model, optimizer
     gc.collect()
@@ -677,6 +976,7 @@ def main() -> None:
     parser.add_argument("--total-steps", type=int, default=150)
     parser.add_argument("--tasks-per-step", type=int, default=4)
     parser.add_argument("--group-size", type=int, default=8)
+    parser.add_argument("--ppo-epochs", type=int, default=1, help="Gradient updates per rollout batch (e.g. 2 for DAPO)")
     parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
     parser.add_argument("--max-tokens", type=int, default=1536)
     parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
@@ -693,6 +993,9 @@ def main() -> None:
     parser.add_argument("--no-cpu-offload-policy", action="store_true")
     parser.add_argument("--disable-prefix-caching", action="store_true")
     parser.add_argument("--save-every", type=int, default=25)
+    parser.add_argument("--val-every", type=int, default=0, help="Run full 60-task val eval every N steps (0=off)")
+    parser.add_argument("--val-batch-size", type=int, default=8, help="Batch size for in-process val eval")
+    parser.add_argument("--val-out-dir", default="results", help="Output dir for in-process val JSON/episodes")
     parser.add_argument("--no-dapo-filter", dest="dapo_filter", action="store_false")
     parser.add_argument("--only-test-sync", action="store_true")
     parser.add_argument("--smoke-seq-len", type=int, default=12288, help="Long-seq GRPO VRAM/speed benchmark length for --only-test-sync")
