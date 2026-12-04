@@ -161,9 +161,10 @@ def test_cap_text_head_tail_preserves_print_and_pytest_summary() -> None:
 def test_turn_footer_formatting() -> None:
     from env.rollout import format_turn_footer
 
-    assert format_turn_footer(6, 8) == "\n[turn 6/8 — 2 left; submit on your last turn]"
-    assert format_turn_footer(7, 8) == "\n[turn 7/8 — 1 left; submit on your next turn]"
-    assert format_turn_footer(8, 8) == ""
+    assert format_turn_footer(6, 8) == "\n[turn 6/8 — 2 exploration turns left; submit when ready]"
+    assert format_turn_footer(7, 8) == "\n[turn 7/8 — 1 exploration turn left; submit when ready]"
+    assert "Only `submit` is accepted now" in format_turn_footer(8, 8, final_submit_turn=True)
+    assert format_turn_footer(8, 8, final_submit_turn=False) == ""
 
 
 def test_native_thinking_guardrail_allows_trained_think_only() -> None:

@@ -212,10 +212,17 @@ def _sleep_vllm(llm: Any) -> None:
     torch.cuda.empty_cache()
 
 
-def _verify_single_step_backward_and_template(model: Any, tokenizer: Any) -> None:
-    """Smoke-test Qwen3.5/Qwen2.5 backbone slicing, gen-vs-train prefix equivalence, and LoRA backward."""
+def _verify_single_step_backward_and_template(
+    model: Any, tokenizer: Any, *, smoke_seq_len: int = 12288
+) -> None:
+    """Smoke-test Qwen3.5/Qwen2.5 template equivalence, backbone slicing, and a realistic 12k GRPO backward."""
+    import importlib.util
     import torch
     import torch.nn.functional as F
+
+    has_fla = importlib.util.find_spec("fla") is not None
+    has_cc1d = importlib.util.find_spec("causal_conv1d") is not None
+    print(f"[rlvr] Fast kernels: flash-linear-attention={has_fla}, causal-conv1d={has_cc1d}")
 
     sample_msgs = [
         {"role": "system", "content": "You are a code review agent."},
@@ -252,7 +259,9 @@ def _verify_single_step_backward_and_template(model: Any, tokenizer: Any) -> Non
     kl0 = float(schulman_k3_kl(ref_lp, pol_lp).mean().item())
     loss = F.cross_entropy(pol_logits, asst_labels, reduction="mean")
     loss.backward()
-    grad_nonzero = sum(1 for p in model.parameters() if p.requires_grad and p.grad is not None and p.grad.abs().sum().item() > 0)
+    grad_nonzero = sum(
+        1 for p in model.parameters() if p.requires_grad and p.grad is not None and p.grad.abs().sum().item() > 0
+    )
     model.zero_grad(set_to_none=True)
     if grad_nonzero == 0:
         raise RuntimeError("Smoke backward produced zero non-zero LoRA gradients!")
@@ -260,6 +269,58 @@ def _verify_single_step_backward_and_template(model: Any, tokenizer: Any) -> Non
         f"[PASS] Template + Backbone + Backward smoke: seq_len={mt.seq_len}, asst_toks={mt.assistant_tokens}, "
         f"init_kl={kl0:.6f}, loss={float(loss.item()):.4f}, nonzero_lora_grads={grad_nonzero}"
     )
+
+    if smoke_seq_len > 0:
+        # Realistic GRPO single-trajectory stress test at `smoke_seq_len` (~12k tokens, ~1800 asst tokens)
+        torch.cuda.reset_peak_memory_stats()
+        t_long = time.perf_counter()
+        pad_seq = list(inp_l)
+        pad_lbl = list(lbl_l)
+        pad_msk = list(msk_l)
+        while len(pad_seq) < smoke_seq_len:
+            pad_seq.extend(inp_l)
+            pad_lbl.extend(lbl_l)
+            pad_msk.extend(msk_l)
+        pad_seq = pad_seq[:smoke_seq_len]
+        pad_lbl = pad_lbl[:smoke_seq_len]
+        # Keep realistic assistant token fraction (~15%, ~1800 tokens)
+        pad_msk = [m if i >= smoke_seq_len - 3600 else 0 for i, m in enumerate(pad_msk[:smoke_seq_len])]
+        if sum(pad_msk) == 0:
+            pad_msk[-64:] = [1] * 64
+
+        l_inp = torch.tensor([pad_seq], device="cuda", dtype=torch.long)
+        l_lbl = torch.tensor(pad_lbl, device="cuda", dtype=torch.long)
+        l_msk = torch.tensor([bool(m) for m in pad_msk], device="cuda", dtype=torch.bool)
+        l_asst = l_lbl[l_msk]
+
+        with torch.no_grad():
+            with model.disable_adapter():
+                r_lp = F.log_softmax(compute_assistant_logits(model, l_inp, l_msk), dim=-1).gather(
+                    -1, l_asst.unsqueeze(-1)
+                ).squeeze(-1)
+            o_lp = F.log_softmax(compute_assistant_logits(model, l_inp, l_msk), dim=-1).gather(
+                -1, l_asst.unsqueeze(-1)
+            ).squeeze(-1)
+
+        p_lp = F.log_softmax(compute_assistant_logits(model, l_inp, l_msk), dim=-1).gather(
+            -1, l_asst.unsqueeze(-1)
+        ).squeeze(-1)
+        ratio = torch.exp(p_lp - o_lp)
+        pg_loss = -torch.minimum(ratio * 1.0, torch.clamp(ratio, 0.8, 1.28) * 1.0).mean()
+        kl_loss = schulman_k3_kl(r_lp, p_lp).mean()
+        (pg_loss + 0.04 * kl_loss).backward()
+        model.zero_grad(set_to_none=True)
+        torch.cuda.synchronize()
+        long_dt = time.perf_counter() - t_long
+        peak_alloc_gb = torch.cuda.max_memory_allocated() / (1024**3)
+        smi_used, smi_total = gpu_mem_gb()
+        del l_inp, l_lbl, l_msk, l_asst, r_lp, o_lp, p_lp, ratio, pg_loss, kl_loss
+        torch.cuda.empty_cache()
+        print(
+            f"[PASS] Long-seq GRPO step benchmark: seq_len={smoke_seq_len}, asst_toks={sum(pad_msk)}, "
+            f"ref+old+pol+bwd={long_dt:.2f}s | peak_torch={peak_alloc_gb:.2f} GiB | "
+            f"nvidia_smi={smi_used:.1f}/{smi_total:.0f} GiB"
+        )
 
 
 async def train_grpo_dapo(args: argparse.Namespace) -> None:
@@ -349,8 +410,12 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     )
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, betas=(0.9, 0.99), weight_decay=0.0)
 
-    # Verify template equivalence + backbone slicing + backward pass while vLLM is asleep
-    _verify_single_step_backward_and_template(model, tokenizer)
+    # Verify template equivalence + backbone slicing + backward pass (and 12k benchmark on --only-test-sync)
+    _verify_single_step_backward_and_template(
+        model,
+        tokenizer,
+        smoke_seq_len=args.smoke_seq_len if args.only_test_sync else 0,
+    )
 
     # 3. Guardrail #1: Verify live vLLM LoRA weight sync BEFORE Step 1
     live_lora_root = Path(args.work_dir) / "live_lora"
@@ -615,6 +680,7 @@ def main() -> None:
     parser.add_argument("--save-every", type=int, default=25)
     parser.add_argument("--no-dapo-filter", dest="dapo_filter", action="store_false")
     parser.add_argument("--only-test-sync", action="store_true")
+    parser.add_argument("--smoke-seq-len", type=int, default=12288, help="Long-seq GRPO VRAM/speed benchmark length for --only-test-sync")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--hf-repo", default=os.environ.get("HF_CKPT_REPO", ""))
     parser.add_argument("--sandbox-url", default=os.environ.get("SANDBOX_URL", "http://127.0.0.1:8000"))

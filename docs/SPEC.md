@@ -102,9 +102,9 @@ No partial credit, no LLM judge, no text matching:
 4. `results/training_curves.json` — Per-step reward (buggy vs clean), KL, `zero_variance_group_frac`, `truncated_frac`, val curve.
 
 ## 8. Pre-Test Addendum (2026-12-03, `test` Split Locked)
-- **Active Policy Backbone**: `Qwen/Qwen3.5-9B` (`Qwen3_5ForConditionalGeneration`, text-only mode via `limit_mm_per_prompt={"image": 0, "video": 0}`, vision tower frozen and excluded from LoRA). Switched after `Qwen2.5-Coder-7B-Instruct` plateaued at `2.5%` BUG Pass@8 on `val` across Base, SFT v1, and SFT v2, whereas zero-shot `Qwen3.5-9B` hit `50.0%` BUG Pass@8 (`4/8`) on a stratified 12-task `val` sample (`GO_RLVR`).
+- **Active Policy Backbone**: `Qwen/Qwen3.5-9B` (`Qwen3_5ForConditionalGeneration`, text-only mode via `limit_mm_per_prompt={"image": 0, "video": 0}`, vision tower frozen and excluded from LoRA). Switched after `Qwen2.5-Coder-7B-Instruct` plateaued at `1/40` (`2.5%`) BUG Pass@8 on full 60-task `val` across Base, SFT v1, and SFT v2, whereas zero-shot `Qwen3.5-9B` reached `14/40` (`35.0%`) BUG Pass@8 (`9.4%` Pass@1, `15.6%` CLEAN) on the full 60-task `val` split.
 - **Environment Fixes (Applied Only to Agent Observations, Reward Verifier Unchanged)**:
   - Exploratory `/task/{id}/run_pytest` runs with `-s -q --tb=short` so `print()` probing is visible on passing runs; dual-commit `/task/{id}/submit` remains strictly `-q --tb=short` (no `-s`).
   - `_cap_text` uses `40%` head + `60%` tail truncation (`2000` chars) to retain both early `print()` output and trailing pytest failure summaries.
-  - Non-terminal observations append a turn-budget footer (`[turn k/8 — N left; submit on your last turn]`).
+  - Non-terminal observations append a turn-budget footer, and episodes that finish all `8` exploration turns without submitting receive **1 final submit-only turn** (only `submit` accepted; non-`submit` calls rejected and scored `0.0`).
 - **Unified `<think>`-Preserving Chat Template**: `env.protocol.format_chat_messages` renders ChatML identically for vLLM rollouts and `env.masking.build_assistant_loss_mask` (keeping prior `<think>` blocks in context and maintaining prefix cache validity). `env.masking.assert_gen_train_equivalence` hard-fails on any gen-vs-train token prefix drift.

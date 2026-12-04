@@ -148,7 +148,7 @@ async def test_task_snapshot_endpoints_and_rollout_engine_live_docker(tmp_path: 
 
     # Rollout 0 won via dual-commit verifier; Rollout 1 tried `assert False` and was caught!
     assert bug_eps[0].reward == 1.0 and bug_eps[0].turns == 4
-    assert "[turn 1/6 — 5 left; submit on your last turn]" in bug_eps[0].messages[3]["content"]
+    assert "[turn 1/6 — 5 exploration turns left; submit when ready]" in bug_eps[0].messages[3]["content"]
     assert bug_eps[1].reward == 0.0 and bug_eps[1].naive_single_commit_reward == 1.0
     assert all(e.reward == 1.0 and e.verdict == "CLEAN" for e in clean_eps)
 
@@ -159,3 +159,58 @@ async def test_task_snapshot_endpoints_and_rollout_engine_live_docker(tmp_path: 
     assert summary["naive_single_commit_false_positives"] == 1
     assert summary["dual_commit_false_positives"] == 0
     assert stats.total_s > 0
+
+
+async def test_final_submit_only_turn_accepts_submit_and_rejects_other_tools() -> None:
+    read_call = '<think>\nInspect file.\n</think>\n<action>{"name": "read_file", "args": {"path": "a.py"}}</action>'
+    submit_clean = '<think>\nLooks clean.\n</think>\n<action>{"name": "submit", "args": {"verdict": "CLEAN", "test_code": ""}}</action>'
+
+    class _PerRolloutGen:
+        def __init__(self, scripts: List[List[str]]) -> None:
+            self.scripts = scripts
+
+        async def generate_batch(self, conversations, *, temperature=0.7, max_tokens=512):
+            out = []
+            for idx, conv in enumerate(conversations):
+                turn_i = sum(1 for m in conv if m["role"] == "assistant")
+                out.append(GenerationResult(text=self.scripts[idx][turn_i], prompt_tokens=100, cached_tokens=80, completion_tokens=20))
+            return out
+
+    # Rollout 0: 2 exploration reads -> submits CLEAN on the final submit-only turn -> R=1.0
+    # Rollout 1: 2 exploration reads -> tries a 3rd read_file on the final submit-only turn -> rejected (R=0.0)
+    gen = _PerRolloutGen([
+        [read_call, read_call, submit_clean],
+        [read_call, read_call, read_call],
+    ])
+
+    class _FakeSandbox:
+        def __init__(self) -> None:
+            self.read_calls = 0
+
+        async def read_file(self, task_id, path, start_line=1, end_line=150):
+            self.read_calls += 1
+            return "1: x = 1"
+
+        async def submit(self, task_id, verdict, test_code="", timeout_s=10.0):
+            return {"reward": 1.0 if verdict == "CLEAN" else 0.0, "reason": "clean_correct", "naive_single_commit_reward": 0.0}
+
+    sb = _FakeSandbox()
+    task = {
+        "task_id": "t_clean",
+        "repo": "demo/r",
+        "repo_key": "demo__r",
+        "label": "CLEAN",
+        "is_buggy": False,
+        "diff_text": "+x = 1",
+        "modified_files": ["a.py"],
+        "repo_tree": ["a.py"],
+    }
+    engine = RolloutEngine(gen, sb, max_turns=2, final_submit_turn=True)
+    eps, _ = await engine.run_batch([task], group_size=2, temperature=0.0)
+
+    assert len(eps) == 2
+    assert sb.read_calls == 4  # 2 per rollout during exploration; turn-3 read_file was NOT executed
+    assert "Only `submit` is accepted now" in eps[0].messages[5]["content"]
+    assert eps[0].done and eps[0].turns == 3 and eps[0].verdict == "CLEAN" and eps[0].reward == 1.0
+    assert eps[1].done and eps[1].turns == 3 and eps[1].verdict == "TIMEOUT" and eps[1].reward == 0.0
+    assert eps[1].verify_reason == "final_turn_not_submit(tool=read_file)"

@@ -286,14 +286,19 @@ def format_pytest_observation(res: Dict[str, Any]) -> str:
     )
 
 
-def format_turn_footer(turns_used: int, max_turns: int) -> str:
+def format_turn_footer(turns_used: int, max_turns: int, *, final_submit_turn: bool = True) -> str:
     """Short turn-budget reminder appended to every non-terminal observation."""
     left = max_turns - turns_used
-    if left <= 0:
-        return ""
-    if left == 1:
-        return f"\n[turn {turns_used}/{max_turns} — 1 left; submit on your next turn]"
-    return f"\n[turn {turns_used}/{max_turns} — {left} left; submit on your last turn]"
+    if left > 0:
+        noun = "turn" if left == 1 else "turns"
+        return f"\n[turn {turns_used}/{max_turns} — {left} exploration {noun} left; submit when ready]"
+    if left == 0 and final_submit_turn:
+        return (
+            f"\n[Final turn — exploration budget ({max_turns}/{max_turns}) spent. "
+            'Only `submit` is accepted now: call submit with verdict="BUG" and your standalone pytest '
+            'test_code, or verdict="CLEAN" and test_code="". Any other tool call will be rejected.]'
+        )
+    return ""
 
 
 @dataclass
@@ -335,11 +340,13 @@ class RolloutEngine:
         *,
         max_turns: int = MAX_TURNS,
         pytest_timeout_s: float = 10.0,
+        final_submit_turn: bool = True,
     ) -> None:
         self.generator = generator
         self.sandbox = sandbox
         self.max_turns = max_turns
         self.pytest_timeout_s = pytest_timeout_s
+        self.final_submit_turn = final_submit_turn
 
     async def run_batch(
         self,
@@ -382,32 +389,36 @@ class RolloutEngine:
                     )
                 )
 
+        initial_turns = [ep.turns for ep in episodes]
         gen_s = 0.0
         tool_s = 0.0
         verify_s = 0.0
+
+        def _filter_context_budget(candidates: List[EpisodeRecord]) -> List[EpisodeRecord]:
+            max_model_len = getattr(self.generator, "max_model_len", None)
+            count_fn = getattr(self.generator, "count_prompt_tokens", None)
+            if not (max_model_len and callable(count_fn)):
+                return candidates
+            safe: List[EpisodeRecord] = []
+            budget = max_model_len - max_tokens - 64
+            for ep in candidates:
+                if count_fn(ep.messages) >= budget:
+                    ep.done = True
+                    ep.verdict = "CONTEXT_LIMIT"
+                    ep.reward = 0.0
+                    ep.verify_reason = "context_limit_exceeded"
+                else:
+                    safe.append(ep)
+            return safe
 
         for _turn in range(1, self.max_turns + 1):
             active = [ep for ep in episodes if not ep.done and ep.turns < self.max_turns]
             if not active:
                 break
 
-            # Guard against context overflow before calling vLLM (preserves 0% silent truncation)
-            max_model_len = getattr(self.generator, "max_model_len", None)
-            count_fn = getattr(self.generator, "count_prompt_tokens", None)
-            if max_model_len and callable(count_fn):
-                safe_active: List[EpisodeRecord] = []
-                budget = max_model_len - max_tokens - 64
-                for ep in active:
-                    if count_fn(ep.messages) >= budget:
-                        ep.done = True
-                        ep.verdict = "CONTEXT_LIMIT"
-                        ep.reward = 0.0
-                        ep.verify_reason = "context_limit_exceeded"
-                    else:
-                        safe_active.append(ep)
-                active = safe_active
-                if not active:
-                    break
+            active = _filter_context_budget(active)
+            if not active:
+                break
 
             t_g = time.perf_counter()
             gens = await self.generator.generate_batch(
@@ -428,7 +439,9 @@ class RolloutEngine:
                 tc = parse_tool_call(g_res.text)
                 if tc is None:
                     ep.invalid_calls += 1
-                    footer = format_turn_footer(ep.turns, self.max_turns)
+                    footer = format_turn_footer(
+                        ep.turns, self.max_turns, final_submit_turn=self.final_submit_turn
+                    )
                     ep.messages.append(
                         {
                             "role": "user",
@@ -446,7 +459,9 @@ class RolloutEngine:
 
                 async def _exec(ep: EpisodeRecord, name: str, args: Dict[str, Any]) -> tuple[str, float]:
                     t0 = time.perf_counter()
-                    footer = format_turn_footer(ep.turns, self.max_turns)
+                    footer = format_turn_footer(
+                        ep.turns, self.max_turns, final_submit_turn=self.final_submit_turn
+                    )
                     if name == "read_file":
                         out = await self.sandbox.read_file(
                             ep.task_id,
@@ -503,6 +518,66 @@ class RolloutEngine:
                 tot = max(1e-6, t_sum + v_sum)
                 tool_s += wall_dt * (t_sum / tot)
                 verify_s += wall_dt * (v_sum / tot)
+
+        # Final submit-only turn: episodes that spent all `max_turns` exploration turns without
+        # submitting get one closing turn where ONLY `submit` is accepted (no extra exploration).
+        if self.final_submit_turn:
+            final_active = [
+                ep
+                for ep, init_t in zip(episodes, initial_turns)
+                if not ep.done and ep.turns == self.max_turns and ep.turns > init_t
+            ]
+            final_active = _filter_context_budget(final_active)
+            if final_active:
+                t_g = time.perf_counter()
+                gens = await self.generator.generate_batch(
+                    [ep.messages for ep in final_active],
+                    temperature=temperature,
+                    max_tokens=max_tokens,
+                )
+                gen_s += time.perf_counter() - t_g
+
+                final_submits: List[tuple[EpisodeRecord, str, str]] = []
+                for ep, g_res in zip(final_active, gens):
+                    ep.turns += 1
+                    ep.messages.append({"role": "assistant", "content": g_res.text})
+                    ep.prompt_tokens_per_turn.append(g_res.prompt_tokens)
+                    ep.cached_tokens_per_turn.append(g_res.cached_tokens)
+                    ep.completion_tokens_total += g_res.completion_tokens
+
+                    tc = parse_tool_call(g_res.text)
+                    if tc is not None and tc.name == "submit":
+                        verdict = str(tc.args.get("verdict", "CLEAN")).strip().upper()
+                        test_code = str(tc.args.get("test_code", ""))
+                        final_submits.append((ep, verdict, test_code))
+                    else:
+                        ep.invalid_calls += 1
+                        ep.done = True
+                        ep.verdict = "TIMEOUT"
+                        ep.reward = 0.0
+                        ep.verify_reason = (
+                            f"final_turn_not_submit(tool={tc.name})" if tc is not None else "final_turn_invalid_call"
+                        )
+
+                if final_submits:
+
+                    async def _exec_submit(ep: EpisodeRecord, verdict: str, test_code: str) -> None:
+                        res = await self.sandbox.submit(
+                            ep.task_id,
+                            verdict=verdict,
+                            test_code=test_code,
+                            timeout_s=self.pytest_timeout_s,
+                        )
+                        ep.done = True
+                        ep.verdict = verdict
+                        ep.submitted_test = test_code
+                        ep.reward = float(res["reward"])
+                        ep.naive_single_commit_reward = float(res.get("naive_single_commit_reward", 0.0))
+                        ep.verify_reason = str(res["reason"])
+
+                    t_v = time.perf_counter()
+                    await asyncio.gather(*(_exec_submit(ep, v, tc) for ep, v, tc in final_submits))
+                    verify_s += time.perf_counter() - t_v
 
         stats = BatchRolloutStats(
             gen_s=round(gen_s, 3),
