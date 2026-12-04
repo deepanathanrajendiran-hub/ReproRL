@@ -238,15 +238,24 @@ class SandboxClient:
         await self._client.aclose()
 
     async def _post_retry(self, path: str, payload: Dict[str, Any]) -> Dict[str, Any]:
-        for attempt in range(3):
+        for attempt in range(5):
             try:
                 r = await self._client.post(path, headers=self._headers, json=payload)
+                if r.status_code in (502, 503, 504) and attempt < 4:
+                    await asyncio.sleep(0.5 * (2**attempt))
+                    continue
                 r.raise_for_status()
                 return r.json()
-            except (httpx.RemoteProtocolError, httpx.ReadError):
-                if attempt == 2:
+            except (
+                httpx.RemoteProtocolError,
+                httpx.ReadError,
+                httpx.ConnectError,
+                httpx.ConnectTimeout,
+                httpx.ReadTimeout,
+            ):
+                if attempt == 4:
                     raise
-                await asyncio.sleep(0.1)
+                await asyncio.sleep(0.5 * (2**attempt))
         raise RuntimeError("unreachable")
 
     async def read_file(self, task_id: str, path: str, start_line: int = 1, end_line: int = 150) -> str:

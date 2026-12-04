@@ -590,6 +590,32 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 f"t={step_total_s:.1f}s (gen={r_stats.gen_s:.1f}s tool={r_stats.tool_s:.1f}s ver={r_stats.verify_s:.1f}s bwd={bwd_s:.1f}s)"
             )
 
+            step_metrics = {
+                "reward_mean": round(all_rew, 4),
+                "bug_reward_mean": round(bug_rew, 4),
+                "clean_reward_mean": round(clean_rew, 4),
+                "zero_variance_group_frac": round(dapo.zero_var_frac, 4),
+                "active_trajectories": len(dapo.active_episodes),
+                "kl": round(kl_mean, 6),
+                "pg_loss": round(pg_loss_mean, 5),
+                "grad_norm": round(grad_norm, 4),
+                "invalid_tool_rate": round(inv_rate, 4),
+                "prefix_cache_hit_rate": round(cache_rate, 4),
+                "naive_single_commit_fp": naive_fp,
+                "max_seq_len": max_seq_seen,
+                "truncated_frac": 0.0,
+                "vram_gb": round(smi_used, 2),
+                "sync_s": round(sync_s, 2),
+                "gen_s": r_stats.gen_s,
+                "tool_s": r_stats.tool_s,
+                "verify_s": r_stats.verify_s,
+                "sleep_s": round(sleep_s, 2),
+                "bwd_s": round(bwd_s, 2),
+                "step_total_s": round(step_total_s, 2),
+            }
+            with (ckpt_root / "training_metrics.jsonl").open("a", encoding="utf-8") as mf:
+                mf.write(json.dumps({"step": step, "run_id": args.run_id, **step_metrics}) + "\n")
+
             # Mirror telemetry JSONL to Mac every step
             try:
                 await sb._post_retry(
@@ -597,29 +623,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                     {
                         "run_id": args.run_id,
                         "step": step,
-                        "metrics": {
-                            "reward_mean": round(all_rew, 4),
-                            "bug_reward_mean": round(bug_rew, 4),
-                            "clean_reward_mean": round(clean_rew, 4),
-                            "zero_variance_group_frac": round(dapo.zero_var_frac, 4),
-                            "active_trajectories": len(dapo.active_episodes),
-                            "kl": round(kl_mean, 6),
-                            "pg_loss": round(pg_loss_mean, 5),
-                            "grad_norm": round(grad_norm, 4),
-                            "invalid_tool_rate": round(inv_rate, 4),
-                            "prefix_cache_hit_rate": round(cache_rate, 4),
-                            "naive_single_commit_fp": naive_fp,
-                            "max_seq_len": max_seq_seen,
-                            "truncated_frac": 0.0,
-                            "vram_gb": round(smi_used, 2),
-                            "sync_s": round(sync_s, 2),
-                            "gen_s": r_stats.gen_s,
-                            "tool_s": r_stats.tool_s,
-                            "verify_s": r_stats.verify_s,
-                            "sleep_s": round(sleep_s, 2),
-                            "bwd_s": round(bwd_s, 2),
-                            "step_total_s": round(step_total_s, 2),
-                        },
+                        "metrics": step_metrics,
                     },
                 )
             except Exception as e:
@@ -631,6 +635,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 a_dir = s_dir / "adapter"
                 a_dir.mkdir(parents=True, exist_ok=True)
                 model.save_pretrained(a_dir)
+                tokenizer.save_pretrained(a_dir)
                 (s_dir / "trainer_state.json").write_text(
                     json.dumps({"step": step, "run_id": args.run_id, "base_model": args.base_model}, indent=2)
                 )
