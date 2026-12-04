@@ -187,7 +187,7 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
         "enable_prefix_caching": True,
         "gpu_memory_utilization": args.gpu_util,
         "max_model_len": args.max_model_len,
-        "enforce_eager": True,
+        "enforce_eager": not args.cuda_graph,
     }
     if hasattr(cfg, "vision_config"):
         # Natively multimodal text+vision checkpoints (e.g. Qwen3.5-9B): disable vision profiling to save VRAM
@@ -369,6 +369,7 @@ def main() -> None:
     parser.add_argument("--max-concurrent", type=int, default=16)
     parser.add_argument("--gpu-util", type=float, default=0.80)
     parser.add_argument("--max-model-len", type=int, default=MAX_CONTEXT_TOKENS)
+    parser.add_argument("--cuda-graph", action="store_true", help="Enable vLLM CUDA graphs (faster decode when sleep mode is not used)")
     parser.add_argument("--out", default="results/headroom_gate_val.json")
     parser.add_argument("--episodes-jsonl", default="")
     parser.add_argument("--no-resume", action="store_true")
