@@ -460,7 +460,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             if step > start_step:
                 if cpu_offload:
                     model.to("cpu")
-                    torch.cuda.empty_cache()
+                torch.cuda.empty_cache()
                 llm.wake_up()
             lora_req = LoRARequest(f"rl_step_{step}", step + 10, str(step_lora_dir))
             sync_s = time.perf_counter() - t_sync
@@ -509,11 +509,19 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             max_seq_seen = 0
 
             if dapo.active_episodes:
+                # Drop trailing non-assistant observations (after the last assistant turn, causal mask=0)
+                # so CONTEXT_LIMIT/TIMEOUT episodes never inflate seq_len past max_seq_len.
+                def _trim_trailing_user(msgs: List[Dict[str, str]]) -> List[Dict[str, str]]:
+                    end = len(msgs)
+                    while end > 0 and msgs[end - 1].get("role") != "assistant":
+                        end -= 1
+                    return msgs[:end] if end > 0 else msgs
+
                 # Hard gen-vs-train prefix equivalence + Guardrail #3 zero-truncation check on every episode
                 masked_batch = [
                     assert_gen_train_equivalence(
                         tokenizer,
-                        ep.messages,
+                        _trim_trailing_user(ep.messages),
                         expected_prompt_lens=ep.prompt_tokens_per_turn or None,
                         max_seq_len=args.max_seq_len,
                     )
@@ -576,6 +584,8 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 optimizer.zero_grad(set_to_none=True)
                 kl_mean = sum(kl_vals) / len(kl_vals)
                 pg_loss_mean = sum(pg_vals) / len(pg_vals)
+                del tensors, ref_lps, old_lps
+                torch.cuda.empty_cache()
 
             bwd_s = time.perf_counter() - t_bwd
             step_total_s = time.perf_counter() - t_step0
