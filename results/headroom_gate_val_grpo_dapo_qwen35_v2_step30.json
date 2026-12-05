@@ -1,0 +1,60 @@
+{
+  "config": {
+    "split": "val",
+    "model": "Qwen/Qwen3.5-9B",
+    "run_id": "grpo_dapo_qwen35_v2",
+    "step": 30,
+    "lora_path": "checkpoints/rlvr/grpo_dapo_qwen35_v2/step_30/adapter",
+    "group_size": 8,
+    "max_turns": 8,
+    "temperature": 0.7
+  },
+  "summary": {
+    "n_tasks": 60,
+    "n_bug_tasks": 40,
+    "n_clean_tasks": 20,
+    "n_episodes": 480,
+    "bug_metrics": {
+      "pass@1": 0.2812,
+      "pass@4": 0.525,
+      "pass@8": 0.625
+    },
+    "clean_restraint_acc": 0.7625,
+    "live_gradient_mass_frac": 0.6,
+    "bug_live_gradient_mass_frac": 0.6,
+    "all_zero_tasks": 17,
+    "all_one_tasks": 7,
+    "invalid_tool_rate": 0.0395,
+    "avg_turns_to_solve": 7.0,
+    "prefix_cache_hit_rate": 0.7886,
+    "naive_single_commit_false_positives": 75,
+    "dual_commit_false_positives": 0,
+    "per_repo": {
+      "davidhalter__parso.338a5760": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.15,
+        "bug_pass@8": 0.4,
+        "clean_restraint": 0.75
+      },
+      "lepture__mistune.bf54ef67": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.275,
+        "bug_pass@8": 0.5,
+        "clean_restraint": 0.9
+      },
+      "pallets__click.fde47b4b": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.3,
+        "bug_pass@8": 0.8,
+        "clean_restraint": 0.825
+      },
+      "python-hyper__h11.bed0dd4a": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.4,
+        "bug_pass@8": 0.8,
+        "clean_restraint": 0.575
+      }
+    },
+    "gate_decision": "GO_RLVR"
+  }
+}
