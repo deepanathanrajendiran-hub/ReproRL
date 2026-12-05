@@ -14,7 +14,7 @@ from __future__ import annotations
 import asyncio
 import time
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Dict, List, Optional, Protocol, Sequence
 
 import httpx
 
@@ -362,6 +362,7 @@ class RolloutEngine:
         tasks: List[Dict[str, Any]],
         *,
         group_size: int = 1,
+        group_sizes: Optional[Sequence[int]] = None,
         temperature: float = 0.7,
         max_tokens: int = 512,
         prefixes: Optional[List[List[Dict[str, str]]]] = None,
@@ -370,10 +371,13 @@ class RolloutEngine:
 
         `prefixes` (one message list per task) resumes each episode from an existing conversation instead
         of the Turn-0 prompt; its assistant turns count toward `max_turns`.
+        `group_sizes` (optional, one int per task) overrides `group_size` on a per-task basis.
         """
         t_start = time.perf_counter()
         if prefixes is not None and len(prefixes) != len(tasks):
             raise ValueError("prefixes must have one message list per task")
+        if group_sizes is not None and len(group_sizes) != len(tasks):
+            raise ValueError("group_sizes must have one integer per task")
         episodes: List[EpisodeRecord] = []
         for i, task in enumerate(tasks):
             if prefixes is not None:
@@ -385,7 +389,8 @@ class RolloutEngine:
                     modified_files=task["modified_files"],
                     repo_tree=task["repo_tree"],
                 )
-            for g in range(group_size):
+            task_g = int(group_sizes[i]) if group_sizes is not None else int(group_size)
+            for g in range(task_g):
                 episodes.append(
                     EpisodeRecord(
                         task_id=task["task_id"],

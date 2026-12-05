@@ -108,13 +108,73 @@ def schulman_k3_kl(ref_logp, pol_logp):
     return torch.exp(log_r) - log_r - 1.0
 
 
+def compute_scheduled_lr(
+    step: int,
+    total_steps: int,
+    base_lr: float,
+    *,
+    lr_min: float = 0.0,
+    schedule: str = "constant",
+    warmup_steps: int = 0,
+) -> float:
+    """Compute step learning rate (1-indexed step) with optional linear warmup and cosine decay."""
+    if warmup_steps > 0 and step <= warmup_steps:
+        return float(base_lr) * (float(step) / float(warmup_steps))
+    if schedule == "constant":
+        return float(base_lr)
+    if schedule == "cosine":
+        anchor = max(1, int(warmup_steps))
+        denom = max(1, int(total_steps) - anchor)
+        prog = min(1.0, max(0.0, (step - anchor) / denom))
+        return float(lr_min) + 0.5 * (float(base_lr) - float(lr_min)) * (1.0 + math.cos(math.pi * prog))
+    raise ValueError(f"Unknown lr schedule: {schedule}")
+
+
+def compute_verdict_mix(
+    episodes: Sequence[EpisodeRecord], *, max_turns: int = MAX_TURNS
+) -> Dict[str, float]:
+    """Compute per-label verdict breakdown including early vs forced-turn CLEAN-on-BUG drift metrics."""
+    bug_eps = [e for e in episodes if e.is_buggy]
+    clean_eps = [e for e in episodes if not e.is_buggy]
+
+    b_n = len(bug_eps)
+    b_win = sum(1 for e in bug_eps if e.reward > 0.5)
+    b_called_bug = sum(1 for e in bug_eps if e.verdict == "BUG")
+    b_called_clean = sum(1 for e in bug_eps if e.verdict == "CLEAN")
+    b_early_clean = sum(1 for e in bug_eps if e.verdict == "CLEAN" and e.turns <= max_turns)
+    b_forced_clean = sum(1 for e in bug_eps if e.verdict == "CLEAN" and e.turns > max_turns)
+    b_timeout = sum(1 for e in bug_eps if e.verdict not in ("BUG", "CLEAN"))
+
+    c_n = len(clean_eps)
+    c_win = sum(1 for e in clean_eps if e.reward > 0.5)
+    c_called_bug = sum(1 for e in clean_eps if e.verdict == "BUG")
+    c_timeout = sum(1 for e in clean_eps if e.verdict not in ("BUG", "CLEAN"))
+
+    return {
+        "bug_called_bug_frac": round(b_called_bug / max(1, b_n), 4),
+        "bug_precision": round(b_win / max(1, b_called_bug), 4),
+        "bug_called_clean_frac": round(b_called_clean / max(1, b_n), 4),
+        "bug_early_clean_frac": round(b_early_clean / max(1, b_n), 4),
+        "bug_forced_clean_frac": round(b_forced_clean / max(1, b_n), 4),
+        "bug_timeout_frac": round(b_timeout / max(1, b_n), 4),
+        "clean_called_clean_frac": round(c_win / max(1, c_n), 4),
+        "clean_called_bug_frac": round(c_called_bug / max(1, c_n), 4),
+        "clean_timeout_frac": round(c_timeout / max(1, c_n), 4),
+    }
+
+
 class EpochTaskSampler:
-    """Epoch-shuffled without-replacement sampler so multi-epoch runs cover every task evenly."""
+    """Epoch-shuffled without-replacement sampler with exact resume state and optional all-1 cooldown."""
 
     def __init__(self, pool: Sequence[Dict[str, Any]], rng: random.Random) -> None:
         self._pool = list(pool)
+        self._by_id: Dict[str, Dict[str, Any]] = {
+            str(item.get("task_id", id(item))): item for item in self._pool
+        }
         self._rng = rng
         self._queue: List[Dict[str, Any]] = []
+        self._all_one_streak: Dict[str, int] = {}
+        self._skip_next: set[str] = set()
 
     def sample(self, k: int) -> List[Dict[str, Any]]:
         if not self._pool or k <= 0:
@@ -128,12 +188,48 @@ class EpochTaskSampler:
                 self._rng.shuffle(self._queue)
             item = self._queue.pop()
             tid = str(item.get("task_id", id(item)))
+            if tid in self._skip_next:
+                self._skip_next.discard(tid)
+                continue
             if tid in picked_ids:
                 self._queue.insert(0, item)
                 continue
             picked_ids.add(tid)
             picked.append(item)
         return picked
+
+    def record_outcomes(
+        self, task_rewards: Dict[str, Sequence[float]], *, all_one_cooldown_streak: int = 0
+    ) -> None:
+        """Track consecutive all-1 outcomes; if streak reaches threshold, cool task down for 1 draw."""
+        for tid, rewards in task_rewards.items():
+            if tid not in self._by_id or not rewards:
+                continue
+            if all(float(r) > 0.5 for r in rewards):
+                nxt = self._all_one_streak.get(tid, 0) + 1
+                if all_one_cooldown_streak > 0 and nxt >= all_one_cooldown_streak:
+                    self._skip_next.add(tid)
+                    self._all_one_streak[tid] = 0
+                else:
+                    self._all_one_streak[tid] = nxt
+            else:
+                self._all_one_streak[tid] = 0
+                self._skip_next.discard(tid)
+
+    def state_dict(self) -> Dict[str, Any]:
+        return {
+            "queue_ids": [str(item.get("task_id", id(item))) for item in self._queue],
+            "all_one_streak": dict(self._all_one_streak),
+            "skip_next": sorted(self._skip_next),
+        }
+
+    def load_state_dict(self, state: Dict[str, Any]) -> None:
+        q_ids = state.get("queue_ids", [])
+        self._queue = [self._by_id[tid] for tid in q_ids if tid in self._by_id]
+        self._all_one_streak = {
+            str(k): int(v) for k, v in state.get("all_one_streak", {}).items() if str(k) in self._by_id
+        }
+        self._skip_next = {str(tid) for tid in state.get("skip_next", []) if str(tid) in self._by_id}
 
 
 def compute_lora_delta_w_fro(
@@ -521,12 +617,19 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
 
     start_step = 1
     resume_dir: Optional[Path] = None
+    if args.resume_from and args.init_from:
+        raise ValueError("Pass only one of --resume-from or --init-from")
     if args.resume_from:
         resume_dir = Path(args.resume_from)
         model = PeftModel.from_pretrained(base_model, resume_dir / "adapter", is_trainable=True)
         st = json.loads((resume_dir / "trainer_state.json").read_text())
         start_step = int(st["step"]) + 1
         print(f"[rlvr] Resumed RL LoRA from {resume_dir} -> starting at step {start_step}")
+    elif args.init_from:
+        init_dir = Path(args.init_from)
+        adapter_src = init_dir / "adapter" if (init_dir / "adapter").exists() else init_dir
+        model = PeftModel.from_pretrained(base_model, adapter_src, is_trainable=True)
+        print(f"[rlvr] Warm-started fresh run '{args.run_id}' from LoRA {adapter_src} -> starting at step 1")
     else:
         lora_cfg = build_lora_config(
             base_model,
@@ -544,11 +647,33 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     eff_alpha = float(getattr(active_peft_cfg, "lora_alpha", args.lora_alpha))
     lora_scale = eff_alpha / max(1, eff_r)
 
+    n_bug_step = (
+        args.bug_tasks_per_step
+        if args.bug_tasks_per_step > 0
+        else max(1, args.tasks_per_step - max(1, round(args.tasks_per_step * 0.35)))
+    )
+    n_clean_step = (
+        args.clean_tasks_per_step
+        if args.clean_tasks_per_step > 0
+        else max(1, round(args.tasks_per_step * 0.35))
+    )
+    bug_g = args.bug_group_size if args.bug_group_size > 0 else args.group_size
+    clean_g = args.clean_group_size if args.clean_group_size > 0 else args.group_size
+    val_g = args.val_group_size if args.val_group_size > 0 else 8
+    end_step = (
+        min(args.total_steps, args.stop_after_step)
+        if args.stop_after_step > 0
+        else args.total_steps
+    )
+
     trainable = [p for p in model.parameters() if p.requires_grad]
     print(
         f"[rlvr] LoRA r={eff_r} alpha={eff_alpha:g} (scale={lora_scale:g}) | attached={attached} | "
         f"trainable={sum(p.numel() for p in trainable)/1e6:.2f}M params | "
-        f"lr={args.lr:g} ppo_epochs={args.ppo_epochs} tasks/step={args.tasks_per_step}x{args.group_size}"
+        f"lr={args.lr:g} ({args.lr_schedule}, min={args.lr_min:g}, warmup={args.warmup_steps}) "
+        f"kl_beta={args.kl_beta:g} ppo_epochs={args.ppo_epochs} | "
+        f"batch={n_bug_step}x{bug_g} BUG + {n_clean_step}x{clean_g} CLEAN ({n_bug_step*bug_g + n_clean_step*clean_g} eps/step) | "
+        f"steps={start_step}..{end_step}/{args.total_steps}"
     )
     optimizer = torch.optim.AdamW(trainable, lr=args.lr, betas=(0.9, 0.99), weight_decay=0.0)
     if resume_dir is not None:
@@ -590,17 +715,37 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
     prev_params = {k: v.clone() for k, v in init_params.items()}
     bug_sampler = EpochTaskSampler(bug_pool, rng)
     clean_sampler = EpochTaskSampler(clean_pool, rng)
+    if resume_dir is not None:
+        sampler_path = resume_dir / "sampler_state.json"
+        if sampler_path.exists():
+            ss = json.loads(sampler_path.read_text(encoding="utf-8"))
+            bug_sampler.load_state_dict(ss.get("bug", {}))
+            clean_sampler.load_state_dict(ss.get("clean", {}))
+            print(
+                f"[rlvr] Restored exact task sampler queues from {sampler_path} "
+                f"(bug_q={len(bug_sampler._queue)}, clean_q={len(clean_sampler._queue)})"
+            )
     last_opt_ckpt: Optional[Path] = None
+    early_clean_warn_streak = 0
 
     async with SandboxClient(args.sandbox_url, args.sandbox_token, timeout_s=90.0) as sb:
-        for step in range(start_step, args.total_steps + 1):
+        for step in range(start_step, end_step + 1):
             t_step0 = time.perf_counter()
 
-            # Balanced epoch-shuffled batch sampling (~65% BUG, ~35% CLEAN per step)
-            n_clean = max(1, round(args.tasks_per_step * 0.35))
-            n_bug = max(1, args.tasks_per_step - n_clean)
-            batch_tasks = bug_sampler.sample(n_bug) + clean_sampler.sample(n_clean)
+            step_lr = compute_scheduled_lr(
+                step,
+                args.total_steps,
+                args.lr,
+                lr_min=args.lr_min,
+                schedule=args.lr_schedule,
+                warmup_steps=args.warmup_steps,
+            )
+            for pg in optimizer.param_groups:
+                pg["lr"] = step_lr
+
+            batch_tasks = bug_sampler.sample(n_bug_step) + clean_sampler.sample(n_clean_step)
             rng.shuffle(batch_tasks)
+            batch_group_sizes = [bug_g if t["is_buggy"] else clean_g for t in batch_tasks]
 
             # Save current RL LoRA adapter for live vLLM rollout sync
             t_sync = time.perf_counter()
@@ -617,7 +762,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             lora_req = LoRARequest(f"rl_step_{step}", step + 10, str(step_lora_dir))
             sync_s = time.perf_counter() - t_sync
 
-            # Rollout phase (N tasks x G rollouts in lockstep turns with prefix caching)
+            # Rollout phase (N tasks x per-task G rollouts in lockstep turns with prefix caching)
             gen = VLLMLocalGenerator(
                 llm=llm,
                 tokenizer=tokenizer,
@@ -627,10 +772,20 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             engine = RolloutEngine(gen, sb, max_turns=args.max_turns, pytest_timeout_s=10.0)
             episodes, r_stats = await engine.run_batch(
                 batch_tasks,
-                group_size=args.group_size,
+                group_sizes=batch_group_sizes,
                 temperature=args.temperature,
                 max_tokens=args.max_tokens,
             )
+
+            # Update lightweight online cooldown tracker (CLEAN only when enabled; BUG tasks never dropped)
+            if args.clean_all_one_cooldown > 0:
+                clean_outcomes: Dict[str, List[float]] = defaultdict(list)
+                for ep in episodes:
+                    if not ep.is_buggy:
+                        clean_outcomes[ep.task_id].append(float(ep.reward))
+                clean_sampler.record_outcomes(
+                    clean_outcomes, all_one_cooldown_streak=args.clean_all_one_cooldown
+                )
 
             # Sleep vLLM before backward pass
             sleep_s = _ensure_vllm_asleep()
@@ -767,8 +922,17 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
             step_total_s = time.perf_counter() - t_step0
             smi_used, smi_total = gpu_mem_gb()
 
+            mix = compute_verdict_mix(episodes, max_turns=args.max_turns)
+            if mix["bug_early_clean_frac"] > 0.20:
+                early_clean_warn_streak += 1
+            else:
+                early_clean_warn_streak = 0
+
             print(
-                f"[rlvr] step={step}/{args.total_steps} | rew={all_rew:.3f} (bug={bug_rew:.3f}, clean={clean_rew:.3f}) | "
+                f"[rlvr] step={step}/{args.total_steps} | lr={step_lr:.2e} | "
+                f"rew={all_rew:.3f} (bug={bug_rew:.3f}, clean={clean_rew:.3f}) | "
+                f"mix=B:{mix['bug_called_bug_frac']:.0%}(p={mix['bug_precision']:.0%}) "
+                f"eC:{mix['bug_early_clean_frac']:.0%} fC:{mix['bug_forced_clean_frac']:.0%} | "
                 f"zv_grp={dapo.zero_var_frac:.2f} ({dapo.zero_var_groups}/{dapo.total_groups}) | "
                 f"kl={kl_mean:.5f} (pre={kl_pre:.5f}) | clip={ratio_clip_frac:.3f} | gnorm={grad_norm:.3f} | "
                 f"dw_fro={move['effective_delta_w_fro']:.4f} b_l2={move['lora_b_l2']:.4f} d_step={move['step_delta_l2']:.4f} | "
@@ -776,11 +940,18 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 f"vram={smi_used:.1f}/{smi_total:.0f}G | "
                 f"t={step_total_s:.1f}s (gen={r_stats.gen_s:.1f}s tool={r_stats.tool_s:.1f}s ver={r_stats.verify_s:.1f}s bwd={bwd_s:.1f}s)"
             )
+            if early_clean_warn_streak >= 2:
+                print(
+                    f"[warn] DRIFT ALERT at step {step}: bug_early_clean_frac={mix['bug_early_clean_frac']:.2%} "
+                    f"for {early_clean_warn_streak} consecutive steps!"
+                )
 
             step_metrics = {
+                "lr": round(step_lr, 8),
                 "reward_mean": round(all_rew, 4),
                 "bug_reward_mean": round(bug_rew, 4),
                 "clean_reward_mean": round(clean_rew, 4),
+                **mix,
                 "zero_variance_group_frac": round(dapo.zero_var_frac, 4),
                 "active_trajectories": len(dapo.active_episodes),
                 "ppo_epochs": max(1, int(args.ppo_epochs)),
@@ -824,10 +995,10 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 print(f"[warn] telemetry mirror failed: {e}")
 
             do_val = args.val_every > 0 and (step % args.val_every == 0 or step == args.total_steps)
-            do_save = (step % args.save_every == 0) or (step == args.total_steps) or do_val
+            do_save = (step % args.save_every == 0) or (step == end_step) or (step == args.total_steps) or do_val
             saved_adapter_dir: Optional[Path] = None
 
-            # Periodic checkpoint save (adapter + tokenizer + trainer/optimizer/RNG state for seamless resume)
+            # Periodic checkpoint save (adapter + tokenizer + trainer/optimizer/RNG/sampler state for exact resume)
             if do_save:
                 s_dir = ckpt_root / f"step_{step}"
                 a_dir = s_dir / "adapter"
@@ -840,9 +1011,16 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                             "step": step,
                             "run_id": args.run_id,
                             "base_model": args.base_model,
-                            "lr": args.lr,
+                            "init_from": args.init_from or None,
+                            "lr": step_lr,
+                            "base_lr": args.lr,
+                            "lr_schedule": args.lr_schedule,
+                            "kl_beta": args.kl_beta,
                             "ppo_epochs": args.ppo_epochs,
-                            "tasks_per_step": args.tasks_per_step,
+                            "bug_tasks_per_step": n_bug_step,
+                            "clean_tasks_per_step": n_clean_step,
+                            "bug_group_size": bug_g,
+                            "clean_group_size": clean_g,
                             "effective_delta_w_fro": move["effective_delta_w_fro"],
                             "lora_b_l2": move["lora_b_l2"],
                             "kl": round(kl_mean, 6),
@@ -858,6 +1036,9 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 rs_ver, rs_int, rs_gauss = rng.getstate()
                 (s_dir / "rng_state.json").write_text(
                     json.dumps({"version": rs_ver, "internalstate": list(rs_int), "gauss_next": rs_gauss})
+                )
+                (s_dir / "sampler_state.json").write_text(
+                    json.dumps({"bug": bug_sampler.state_dict(), "clean": clean_sampler.state_dict()})
                 )
                 saved_adapter_dir = a_dir
                 print(f"[ckpt] Saved local step {step} -> {s_dir}")
@@ -894,14 +1075,14 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                 val_eps: List[EpisodeRecord] = []
                 n_val_batches = math.ceil(len(val_tasks) / args.val_batch_size)
                 print(
-                    f"[val] Starting full val eval at step {step}: {len(val_tasks)} tasks x {args.group_size} "
+                    f"[val] Starting full val eval at step {step}: {len(val_tasks)} tasks x {val_g} "
                     f"(batch_size={args.val_batch_size})..."
                 )
                 for vb in range(n_val_batches):
                     vchunk = val_tasks[vb * args.val_batch_size : (vb + 1) * args.val_batch_size]
                     veps, vstats = await val_engine.run_batch(
                         vchunk,
-                        group_size=args.group_size,
+                        group_size=val_g,
                         temperature=args.temperature,
                         max_tokens=args.max_tokens,
                     )
@@ -915,7 +1096,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                         f"t={vstats.total_s:.1f}s (gen={vstats.gen_s:.1f}s tool={vstats.tool_s:.1f}s ver={vstats.verify_s:.1f}s)"
                     )
 
-                val_summary = summarize_headroom(val_eps, k_values=(1, 4, min(8, args.group_size)))
+                val_summary = summarize_headroom(val_eps, k_values=(1, 4, min(8, val_g)))
                 val_json.write_text(
                     json.dumps(
                         {
@@ -925,7 +1106,7 @@ async def train_grpo_dapo(args: argparse.Namespace) -> None:
                                 "run_id": args.run_id,
                                 "step": step,
                                 "lora_path": str(saved_adapter_dir),
-                                "group_size": args.group_size,
+                                "group_size": val_g,
                                 "max_turns": args.max_turns,
                                 "temperature": args.temperature,
                             },
@@ -973,15 +1154,26 @@ def main() -> None:
     parser.add_argument("--output-dir", default="checkpoints/rlvr")
     parser.add_argument("--work-dir", default="/tmp/repro_rl_work")
     parser.add_argument("--resume-from", default="")
+    parser.add_argument("--init-from", default="", help="Warm-start LoRA adapter from prior checkpoint for a fresh step-1 run")
     parser.add_argument("--total-steps", type=int, default=150)
+    parser.add_argument("--stop-after-step", type=int, default=0, help="Stop cleanly after this step while keeping total-steps schedule (0=off)")
     parser.add_argument("--tasks-per-step", type=int, default=4)
+    parser.add_argument("--bug-tasks-per-step", type=int, default=0, help="Explicit BUG tasks/step (0 = 65% of --tasks-per-step)")
+    parser.add_argument("--clean-tasks-per-step", type=int, default=0, help="Explicit CLEAN tasks/step (0 = 35% of --tasks-per-step)")
     parser.add_argument("--group-size", type=int, default=8)
+    parser.add_argument("--bug-group-size", type=int, default=0, help="Explicit rollouts per BUG task (0 = --group-size)")
+    parser.add_argument("--clean-group-size", type=int, default=0, help="Explicit rollouts per CLEAN task (0 = --group-size)")
+    parser.add_argument("--val-group-size", type=int, default=8, help="Rollouts per task during in-process val eval")
+    parser.add_argument("--clean-all-one-cooldown", type=int, default=0, help="Skip a CLEAN task once after N consecutive all-1 draws (0=off)")
     parser.add_argument("--ppo-epochs", type=int, default=1, help="Gradient updates per rollout batch (e.g. 2 for DAPO)")
     parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
     parser.add_argument("--max-tokens", type=int, default=1536)
     parser.add_argument("--max-seq-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--lr", type=float, default=5e-6)
+    parser.add_argument("--lr-min", type=float, default=0.0, help="Final LR for cosine schedule")
+    parser.add_argument("--lr-schedule", default="constant", choices=["constant", "cosine"])
+    parser.add_argument("--warmup-steps", type=int, default=0, help="Linear warmup steps before schedule")
     parser.add_argument("--kl-beta", type=float, default=0.04)
     parser.add_argument("--clip-low", type=float, default=0.2)
     parser.add_argument("--clip-high", type=float, default=0.28)
