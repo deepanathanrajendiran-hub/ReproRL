@@ -174,9 +174,10 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
     from transformers import AutoConfig, AutoTokenizer
     from vllm import LLM
 
+    use_prefix_cache = not getattr(args, "disable_prefix_caching", False)
     print(
         f"[vllm] Loading {args.model} (lora={args.lora_path or None}, "
-        f"prefix_caching=True, gpu_util={args.gpu_util}, max_len={args.max_model_len})..."
+        f"prefix_caching={use_prefix_cache}, gpu_util={args.gpu_util}, max_len={args.max_model_len})..."
     )
     t0 = time.perf_counter()
     tokenizer = AutoTokenizer.from_pretrained(args.model)
@@ -184,7 +185,7 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
     llm_kwargs: Dict[str, Any] = {
         "model": args.model,
         "dtype": "bfloat16",
-        "enable_prefix_caching": True,
+        "enable_prefix_caching": use_prefix_cache,
         "gpu_memory_utilization": args.gpu_util,
         "max_model_len": args.max_model_len,
         "enforce_eager": not args.cuda_graph,
@@ -268,6 +269,7 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
         f"G={args.group_size} | batch_size={args.batch_size} | backend={args.backend}"
     )
 
+    timing_totals = {"wall_s": 0.0, "gen_s": 0.0, "tool_s": 0.0, "verify_s": 0.0}
     if remaining:
         gen = _build_generator(args)
         ep_jsonl.parent.mkdir(parents=True, exist_ok=True)
@@ -284,6 +286,9 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
                     max_tokens=args.max_tokens,
                 )
                 all_eps.extend(eps)
+                timing_totals["gen_s"] += float(stats.gen_s)
+                timing_totals["tool_s"] += float(stats.tool_s)
+                timing_totals["verify_s"] += float(stats.verify_s)
                 with ep_jsonl.open("a", encoding="utf-8") as f:
                     for e in eps:
                         f.write(json.dumps(asdict(e)) + "\n")
@@ -316,12 +321,21 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
                     )
                 except Exception:
                     pass
-        print(f"[headroom] Finished {len(remaining)} tasks in {(time.perf_counter() - t_all) / 60.0:.2f} min")
+        timing_totals["wall_s"] = round(time.perf_counter() - t_all, 2)
+        timing_totals["gen_s"] = round(timing_totals["gen_s"], 2)
+        timing_totals["tool_s"] = round(timing_totals["tool_s"], 2)
+        timing_totals["verify_s"] = round(timing_totals["verify_s"], 2)
+        print(f"[headroom] Finished {len(remaining)} tasks in {timing_totals['wall_s'] / 60.0:.2f} min")
 
     # Keep only episodes belonging to the requested task slice
     target_set = {t["task_id"] for t in tasks}
     filtered_eps = [e for e in all_eps if e.task_id in target_set]
     summary = summarize_headroom(filtered_eps, k_values=(1, 4, min(8, args.group_size)))
+    if timing_totals["wall_s"] > 0:
+        summary["timing"] = timing_totals
+    summary["avg_completion_tokens_per_episode"] = round(
+        sum(e.completion_tokens_total for e in filtered_eps) / max(1, len(filtered_eps)), 1
+    )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     out_path.write_text(
@@ -334,6 +348,8 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
                     "group_size": args.group_size,
                     "max_turns": args.max_turns,
                     "temperature": args.temperature,
+                    "max_tokens": args.max_tokens,
+                    "enable_prefix_caching": not getattr(args, "disable_prefix_caching", False),
                 },
                 "summary": summary,
             },
@@ -349,11 +365,11 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Pass@8 Headroom Gate on val or train pilot")
+    parser = argparse.ArgumentParser(description="Run Pass@8 evaluation on train, val, or locked test split")
     parser.add_argument("--backend", default="vllm", choices=["vllm", "openai"])
     parser.add_argument("--tasks", default="data/tasks.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
-    parser.add_argument("--split", default="val", choices=["train", "val"])
+    parser.add_argument("--split", default="val", choices=["train", "val", "test"])
     parser.add_argument("--sandbox-url", default=os.environ.get("SANDBOX_URL", "http://127.0.0.1:8000"))
     parser.add_argument("--sandbox-token", default=os.environ.get("SANDBOX_TOKEN", ""))
     parser.add_argument("--llm-base-url", default="", help="Required only for --backend openai")
@@ -364,12 +380,13 @@ def main() -> None:
     parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
     parser.add_argument("--temperature", type=float, default=0.7)
     parser.add_argument("--max-tokens", type=int, default=768)
-    parser.add_argument("--max-tasks", type=int, default=0, help="0 = all tasks in split (60 for val)")
+    parser.add_argument("--max-tasks", type=int, default=0, help="0 = all tasks in split (60 for val, 75 for test)")
     parser.add_argument("--batch-size", type=int, default=4)
     parser.add_argument("--max-concurrent", type=int, default=16)
     parser.add_argument("--gpu-util", type=float, default=0.80)
     parser.add_argument("--max-model-len", type=int, default=MAX_CONTEXT_TOKENS)
     parser.add_argument("--cuda-graph", action="store_true", help="Enable vLLM CUDA graphs (faster decode when sleep mode is not used)")
+    parser.add_argument("--disable-prefix-caching", action="store_true", help="Disable vLLM prefix caching (for systems profiling ablation)")
     parser.add_argument("--out", default="results/headroom_gate_val.json")
     parser.add_argument("--episodes-jsonl", default="")
     parser.add_argument("--no-resume", action="store_true")

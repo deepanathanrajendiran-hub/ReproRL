@@ -42,3 +42,13 @@ All changes below were decided before any evaluation on the locked `test` split 
    - Turn horizon & context: `MAX_TURNS = 8` exploration turns + **1 final submit-only turn** if an episode reaches turn 8 without calling `submit` (no extra exploration allowed; non-`submit` calls are rejected and scored `0.0`), `MAX_CONTEXT_TOKENS = 16384`, per-observation turn-budget footer.
    - Exploratory `run_pytest` tool: passes `-s` (`--capture=no`) so debug `print()` output is visible on passing runs, with head+tail (`40%/60%`) output capping to preserve both `print()` output and pytest's failure summary. **The dual-commit `/submit` reward verifier remains strictly unchanged (`-q --tb=short`, no `-s`).**
    - Unified `<think>`-preserving ChatML template (`env.protocol.format_chat_messages`) shared identically between vLLM generation and GRPO/SFT loss masking, enforced via `assert_gen_train_equivalence`.
+
+---
+
+## Pre-Test Checkpoint Lock (2026-12-06 — Recorded Strictly Before Unsealing `test`)
+Verified `git diff data-v1-splits-frozen -- data/splits.json data/tasks.jsonl` is empty (`data/splits.json` SHA-256 = `511abfa1f0a4adeeca7c7450aba36b8d1a2a350990d874b24b3f6a1814c7a88d`, 75 locked `test` tasks across 5 unseen repos: `alecthomas__voluptuous.a7a55f83`, `chardet__chardet.9630f238`, `jd__tenacity.0d40e76f`, `mozilla__bleach.73871d76`, `tobymao__sqlglot.036601ba`).
+
+Models evaluated once on locked `test` (`G = 8`, `600` episodes per model, `max_turns = 8 + 1` final submit-only turn, `temperature = 0.7`, `max_tokens = 1536`, `enforce_eager = True`):
+1. **Baseline (Model A)**: Zero-shot `Qwen/Qwen3.5-9B` (`val`: BUG Pass@1 `13.75%`, Pass@4 `36.93%`, Pass@8 `50.0%`, CLEAN `24.37%`, Overall `17.29%`).
+2. **Primary Model C (`val`-selected champion)**: `grpo_dapo_qwen35_v3` `step_30` (`checkpoints/rlvr/grpo_dapo_qwen35_v3/step_30/adapter`; `val`: BUG Pass@1 `33.12%`, Pass@4 `63.96%`, Pass@8 `77.5%`, CLEAN `69.37%`, Overall `45.21%`, KL `0.0206`).
+3. **Stage-1 RLVR Ablation**: `grpo_dapo_qwen35_v2` `step_40` (`checkpoints/rlvr/grpo_dapo_qwen35_v2/step_40/adapter`; `val`: BUG Pass@1 `29.38%`, Pass@4 `57.36%`, Pass@8 `67.5%`, CLEAN `75.00%`, Overall `44.58%`, KL `0.0205`) — reported alongside Primary Model C to show the Stage-1 → Stage-2 refinement progression without post-hoc `test` selection.
