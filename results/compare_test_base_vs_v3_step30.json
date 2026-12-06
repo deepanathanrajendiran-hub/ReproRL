@@ -1,0 +1,189 @@
+{
+  "baseline_path": "results/eval_test_base_qwen35_9b.episodes.jsonl",
+  "candidate_path": "results/eval_test_v3_step30.episodes.jsonl",
+  "n_common_tasks": 75,
+  "n_bug_tasks": 50,
+  "n_clean_tasks": 25,
+  "n_resamples": 10000,
+  "paired_metrics": {
+    "bug_pass@1": {
+      "baseline": 0.155,
+      "candidate": 0.4475,
+      "delta": 0.2925,
+      "ci95_low": 0.235,
+      "ci95_high": 0.3525,
+      "p_boot_two_sided": 0.0
+    },
+    "bug_pass@4": {
+      "baseline": 0.4497,
+      "candidate": 0.8231,
+      "delta": 0.3734,
+      "ci95_low": 0.268,
+      "ci95_high": 0.4766,
+      "p_boot_two_sided": 0.0
+    },
+    "bug_pass@8": {
+      "baseline": 0.68,
+      "candidate": 0.94,
+      "delta": 0.26,
+      "ci95_low": 0.12,
+      "ci95_high": 0.4,
+      "p_boot_two_sided": 0.0006
+    },
+    "clean_restraint": {
+      "baseline": 0.315,
+      "candidate": 0.735,
+      "delta": 0.42,
+      "ci95_low": 0.335,
+      "ci95_high": 0.505,
+      "p_boot_two_sided": 0.0
+    },
+    "overall_reward": {
+      "baseline": 0.2083,
+      "candidate": 0.5433,
+      "delta": 0.335,
+      "ci95_low": 0.285,
+      "ci95_high": 0.3867,
+      "p_boot_two_sided": 0.0
+    },
+    "invalid_tool_rate": {
+      "baseline": 0.0716,
+      "candidate": 0.016,
+      "delta": -0.0556,
+      "ci95_low": -0.0651,
+      "ci95_high": -0.046,
+      "p_boot_two_sided": 0.0
+    },
+    "final_turn_not_submit_rate": {
+      "baseline": 0.4067,
+      "candidate": 0.0367,
+      "delta": -0.37,
+      "ci95_low": -0.4283,
+      "ci95_high": -0.3117,
+      "p_boot_two_sided": 0.0
+    }
+  },
+  "bug_pass8_tasks": {
+    "baseline_solved": 34,
+    "candidate_solved": 47,
+    "gained_tasks": [
+      "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__41jof6c0",
+      "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__44hauy7v",
+      "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__5a784pcv",
+      "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__vkae3usr",
+      "bug__chardet__chardet.9630f238.lm_rewrite__6wuujcbv",
+      "bug__chardet__chardet.9630f238.lm_rewrite__o6cdsx1f",
+      "bug__jd__tenacity.0d40e76f.lm_rewrite__md3042lx",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__61a21llt",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__gfme6e3r",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__l6g6qa44",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__s1t6u417",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__xitqjmoy",
+      "bug__tobymao__sqlglot.036601ba.lm_rewrite__d2beqnfx",
+      "bug__tobymao__sqlglot.036601ba.lm_rewrite__fpjrilav",
+      "bug__tobymao__sqlglot.036601ba.lm_rewrite__nm0glguu"
+    ],
+    "lost_tasks": [
+      "bug__mozilla__bleach.73871d76.lm_rewrite__7cli97ru",
+      "bug__tobymao__sqlglot.036601ba.lm_rewrite__839odpa6"
+    ]
+  },
+  "verdict_counts": {
+    "baseline_bug": {
+      "TIMEOUT": 141,
+      "BUG": 253,
+      "CLEAN": 6
+    },
+    "candidate_bug": {
+      "BUG": 325,
+      "CLEAN": 65,
+      "TIMEOUT": 10
+    },
+    "baseline_clean": {
+      "CLEAN": 63,
+      "BUG": 34,
+      "TIMEOUT": 103
+    },
+    "candidate_clean": {
+      "CLEAN": 147,
+      "BUG": 41,
+      "TIMEOUT": 12
+    }
+  },
+  "naive_single_commit_fp": {
+    "baseline": 69,
+    "candidate": 92
+  },
+  "per_repo": {
+    "alecthomas__voluptuous.a7a55f83": {
+      "bug_pass@1": [
+        0.075,
+        0.35
+      ],
+      "bug_pass@8": [
+        0.6,
+        1.0
+      ],
+      "clean_restraint": [
+        0.55,
+        0.95
+      ]
+    },
+    "chardet__chardet.9630f238": {
+      "bug_pass@1": [
+        0.175,
+        0.4625
+      ],
+      "bug_pass@8": [
+        0.8,
+        1.0
+      ],
+      "clean_restraint": [
+        0.2,
+        0.75
+      ]
+    },
+    "jd__tenacity.0d40e76f": {
+      "bug_pass@1": [
+        0.2375,
+        0.5375
+      ],
+      "bug_pass@8": [
+        0.8,
+        0.9
+      ],
+      "clean_restraint": [
+        0.475,
+        0.775
+      ]
+    },
+    "mozilla__bleach.73871d76": {
+      "bug_pass@1": [
+        0.1625,
+        0.4875
+      ],
+      "bug_pass@8": [
+        0.5,
+        0.9
+      ],
+      "clean_restraint": [
+        0.275,
+        0.7
+      ]
+    },
+    "tobymao__sqlglot.036601ba": {
+      "bug_pass@1": [
+        0.125,
+        0.4
+      ],
+      "bug_pass@8": [
+        0.7,
+        0.9
+      ],
+      "clean_restraint": [
+        0.075,
+        0.5
+      ]
+    }
+  }
+}

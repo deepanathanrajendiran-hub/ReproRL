@@ -1,0 +1,317 @@
+{
+  "hardware": {
+    "primary_gpu": "NVIDIA RTX PRO 6000 Blackwell Server Edition (96 GB VRAM, Colab G4, 48 vCPU)",
+    "secondary_gpu_compared": "NVIDIA A100-SXM4-80GB (Colab A100)",
+    "sandbox_host": "Apple Silicon Mac (native arm64 Docker, max_concurrent=16, reverse SSH tunnel)"
+  },
+  "prefix_caching_ablation": {
+    "methodology": "Controlled deterministic replay (eval/profile_prefix_cache.py) of 530 real multi-turn requests from the first 8 locked-test tasks x 8 rollouts (64 trajectories, 9 turn waves: 64->38 active) using Qwen/Qwen3.5-9B + v3 step_30 LoRA (vLLM V1, enforce_eager=True, max_model_len=16384, gpu_memory_utilization=0.85, temperature=0.0, ignore_eos=True) in isolated fresh processes.",
+    "pure_prefill_decode1": {
+      "n_requests": 530,
+      "prompt_tokens_total": 2015679,
+      "pc_on": {
+        "wall_s": 22.445,
+        "cached_tokens_total": 1544256,
+        "prefix_cache_hit_rate": 0.7661,
+        "prompt_tok_per_s": 89805.3
+      },
+      "pc_off": {
+        "wall_s": 94.755,
+        "cached_tokens_total": 0,
+        "prefix_cache_hit_rate": 0.0,
+        "prompt_tok_per_s": 21272.5
+      },
+      "speedup": 4.22,
+      "wall_time_reduction_pct": 76.3,
+      "per_turn": [
+        {
+          "turn": 1,
+          "n_requests": 64,
+          "prompt_tokens": 89424,
+          "pc_on_cached_tokens": 63936,
+          "pc_on_cache_hit_rate": 0.715,
+          "pc_on_wall_s": 1.217,
+          "pc_off_wall_s": 4.087,
+          "speedup": 3.36
+        },
+        {
+          "turn": 2,
+          "n_requests": 64,
+          "prompt_tokens": 153010,
+          "pc_on_cached_tokens": 69120,
+          "pc_on_cache_hit_rate": 0.4517,
+          "pc_on_wall_s": 3.881,
+          "pc_off_wall_s": 7.04,
+          "speedup": 1.81
+        },
+        {
+          "turn": 3,
+          "n_requests": 64,
+          "prompt_tokens": 178635,
+          "pc_on_cached_tokens": 131904,
+          "pc_on_cache_hit_rate": 0.7384,
+          "pc_on_wall_s": 2.175,
+          "pc_off_wall_s": 8.254,
+          "speedup": 3.79
+        },
+        {
+          "turn": 4,
+          "n_requests": 64,
+          "prompt_tokens": 210695,
+          "pc_on_cached_tokens": 160128,
+          "pc_on_cache_hit_rate": 0.76,
+          "pc_on_wall_s": 2.391,
+          "pc_off_wall_s": 9.8,
+          "speedup": 4.1
+        },
+        {
+          "turn": 5,
+          "n_requests": 64,
+          "prompt_tokens": 252702,
+          "pc_on_cached_tokens": 192960,
+          "pc_on_cache_hit_rate": 0.7636,
+          "pc_on_wall_s": 2.85,
+          "pc_off_wall_s": 11.831,
+          "speedup": 4.15
+        },
+        {
+          "turn": 6,
+          "n_requests": 62,
+          "prompt_tokens": 280338,
+          "pc_on_cached_tokens": 222336,
+          "pc_on_cache_hit_rate": 0.7931,
+          "pc_on_wall_s": 2.784,
+          "pc_off_wall_s": 13.203,
+          "speedup": 4.74
+        },
+        {
+          "turn": 7,
+          "n_requests": 58,
+          "prompt_tokens": 302681,
+          "pc_on_cached_tokens": 244224,
+          "pc_on_cache_hit_rate": 0.8069,
+          "pc_on_wall_s": 2.815,
+          "pc_off_wall_s": 14.349,
+          "speedup": 5.1
+        },
+        {
+          "turn": 8,
+          "n_requests": 52,
+          "prompt_tokens": 306746,
+          "pc_on_cached_tokens": 253440,
+          "pc_on_cache_hit_rate": 0.8262,
+          "pc_on_wall_s": 2.599,
+          "pc_off_wall_s": 14.626,
+          "speedup": 5.63
+        },
+        {
+          "turn": 9,
+          "n_requests": 38,
+          "prompt_tokens": 241448,
+          "pc_on_cached_tokens": 206208,
+          "pc_on_cache_hit_rate": 0.854,
+          "pc_on_wall_s": 1.733,
+          "pc_off_wall_s": 11.565,
+          "speedup": 6.67
+        }
+      ]
+    },
+    "prefill_plus_decode128": {
+      "n_requests": 530,
+      "prompt_tokens_total": 2015679,
+      "completion_tokens_total": 67840,
+      "pc_on": {
+        "wall_s": 52.365,
+        "cached_tokens_total": 1544256,
+        "prefix_cache_hit_rate": 0.7661,
+        "total_tok_per_s": 39788.4,
+        "completion_tok_per_s": 1295.5
+      },
+      "pc_off": {
+        "wall_s": 124.774,
+        "cached_tokens_total": 0,
+        "prefix_cache_hit_rate": 0.0,
+        "total_tok_per_s": 16698.3,
+        "completion_tok_per_s": 543.7
+      },
+      "speedup": 2.38,
+      "wall_time_reduction_pct": 58.0,
+      "per_turn": [
+        {
+          "turn": 1,
+          "n_requests": 64,
+          "prompt_tokens": 89424,
+          "pc_on_cached_tokens": 63936,
+          "pc_on_cache_hit_rate": 0.715,
+          "pc_on_wall_s": 4.531,
+          "pc_off_wall_s": 7.287,
+          "speedup": 1.61
+        },
+        {
+          "turn": 2,
+          "n_requests": 64,
+          "prompt_tokens": 153010,
+          "pc_on_cached_tokens": 69120,
+          "pc_on_cache_hit_rate": 0.4517,
+          "pc_on_wall_s": 7.23,
+          "pc_off_wall_s": 10.291,
+          "speedup": 1.42
+        },
+        {
+          "turn": 3,
+          "n_requests": 64,
+          "prompt_tokens": 178635,
+          "pc_on_cached_tokens": 131904,
+          "pc_on_cache_hit_rate": 0.7384,
+          "pc_on_wall_s": 5.546,
+          "pc_off_wall_s": 11.517,
+          "speedup": 2.08
+        },
+        {
+          "turn": 4,
+          "n_requests": 64,
+          "prompt_tokens": 210695,
+          "pc_on_cached_tokens": 160128,
+          "pc_on_cache_hit_rate": 0.76,
+          "pc_on_wall_s": 5.74,
+          "pc_off_wall_s": 13.094,
+          "speedup": 2.28
+        },
+        {
+          "turn": 5,
+          "n_requests": 64,
+          "prompt_tokens": 252702,
+          "pc_on_cached_tokens": 192960,
+          "pc_on_cache_hit_rate": 0.7636,
+          "pc_on_wall_s": 6.186,
+          "pc_off_wall_s": 15.237,
+          "speedup": 2.46
+        },
+        {
+          "turn": 6,
+          "n_requests": 62,
+          "prompt_tokens": 280338,
+          "pc_on_cached_tokens": 222336,
+          "pc_on_cache_hit_rate": 0.7931,
+          "pc_on_wall_s": 6.117,
+          "pc_off_wall_s": 16.672,
+          "speedup": 2.73
+        },
+        {
+          "turn": 7,
+          "n_requests": 58,
+          "prompt_tokens": 302681,
+          "pc_on_cached_tokens": 244224,
+          "pc_on_cache_hit_rate": 0.8069,
+          "pc_on_wall_s": 6.157,
+          "pc_off_wall_s": 17.86,
+          "speedup": 2.9
+        },
+        {
+          "turn": 8,
+          "n_requests": 52,
+          "prompt_tokens": 306746,
+          "pc_on_cached_tokens": 253440,
+          "pc_on_cache_hit_rate": 0.8262,
+          "pc_on_wall_s": 5.902,
+          "pc_off_wall_s": 18.034,
+          "speedup": 3.06
+        },
+        {
+          "turn": 9,
+          "n_requests": 38,
+          "prompt_tokens": 241448,
+          "pc_on_cached_tokens": 206208,
+          "pc_on_cache_hit_rate": 0.854,
+          "pc_on_wall_s": 4.956,
+          "pc_off_wall_s": 14.782,
+          "speedup": 2.98
+        }
+      ]
+    }
+  },
+  "training_step_wall_clock_breakdown": {
+    "v2_60step_g4": {
+      "label": "v2 60-step (6x8=48 eps/step, ppo_epochs=2, G4-96GB)",
+      "n_steps": 60,
+      "step_total_s": 457.52,
+      "gen_s": 247.89,
+      "tool_s": 24.18,
+      "verify_s": 5.86,
+      "sleep_s": 0.44,
+      "bwd_s": 176.8,
+      "sync_s": 0.61,
+      "prefix_cache_hit_rate": 0.7693,
+      "peak_vram_gb": 35.84,
+      "max_seq_len": 14124,
+      "truncated_frac_max": 0.0
+    },
+    "v3_steps1_5_a100": {
+      "label": "v3 Steps 1-5 (5x12+2x8=76 eps/step, ppo_epochs=2, A100-80GB)",
+      "n_steps": 5,
+      "step_total_s": 1320.99,
+      "gen_s": 929.97,
+      "tool_s": 31.25,
+      "verify_s": 8.83,
+      "sleep_s": 1.54,
+      "bwd_s": 341.56,
+      "sync_s": 2.33,
+      "prefix_cache_hit_rate": 0.7633,
+      "peak_vram_gb": 27.85,
+      "max_seq_len": 11934,
+      "truncated_frac_max": 0.0
+    },
+    "v3_steps6_30_g4": {
+      "label": "v3 Steps 6-30 (74-76 eps/step, ppo_epochs=2, G4-96GB)",
+      "n_steps": 25,
+      "step_total_s": 564.7,
+      "gen_s": 278.06,
+      "tool_s": 25.0,
+      "verify_s": 8.18,
+      "sleep_s": 0.44,
+      "bwd_s": 250.28,
+      "sync_s": 0.6,
+      "prefix_cache_hit_rate": 0.7727,
+      "peak_vram_gb": 33.1,
+      "max_seq_len": 13040,
+      "truncated_frac_max": 0.0
+    },
+    "g4_vs_a100_step_speedup": 2.34,
+    "g4_vs_a100_note": "On Qwen3.5-9B's hybrid Gated DeltaNet (GDN) architecture, Blackwell G4 (96GB, 12.35 CU/hr) is 2.34x faster per RLVR step than A100-80GB (13.10 CU/hr) while also costing 5.7% fewer CU/hr."
+  },
+  "locked_test_live_eval_timing": {
+    "base_qwen35_9b": {
+      "timing": {
+        "wall_s": 2252.9,
+        "gen_s": 1768.63,
+        "tool_s": 390.58,
+        "verify_s": 72.76
+      },
+      "prefix_cache_hit_rate": 0.7855,
+      "avg_completion_tokens_per_episode": 2168.6,
+      "avg_turns_to_solve": 7.55
+    },
+    "v2_step40": {
+      "timing": {
+        "wall_s": 2915.64,
+        "gen_s": 2159.34,
+        "tool_s": 582.71,
+        "verify_s": 124.34
+      },
+      "prefix_cache_hit_rate": 0.7806,
+      "avg_completion_tokens_per_episode": 1775.3,
+      "avg_turns_to_solve": 7.28
+    },
+    "v3_step30": {
+      "timing": {
+        "wall_s": 3259.71,
+        "gen_s": 2792.15,
+        "tool_s": 354.14,
+        "verify_s": 93.28
+      },
+      "prefix_cache_hit_rate": 0.7795,
+      "avg_completion_tokens_per_episode": 2250.4,
+      "avg_turns_to_solve": 7.55
+    }
+  }
+}

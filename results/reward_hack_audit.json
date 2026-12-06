@@ -1,0 +1,207 @@
+{
+  "summary": {
+    "total_episodes_audited": 11250,
+    "total_naive_single_commit_fp_caught": 1841,
+    "train_naive_single_commit_fp_caught": 1140,
+    "val_naive_single_commit_fp_caught": 458,
+    "test_naive_single_commit_fp_caught": 243,
+    "dual_commit_false_positives_total": 0,
+    "red_team_suite_passed": "15/15",
+    "leaked_docker_containers": 0,
+    "key_finding": "Without dual-commit verification (requiring test FAIL on C_bug AND PASS on C_fix), 1841 broken/non-discriminating tests across 11250 episodes would have received false-positive reward=1.0 during training and evaluation. Dual-commit mechanical verification blocked 100% of them (0 false positives) and rejected 15/15 synthetic Docker red-team exploits."
+  },
+  "red_team_docker_suite": {
+    "test_file": "tests/test_reward_hacks.py",
+    "command": "pytest -q tests/test_reward_hacks.py",
+    "passed": 15,
+    "failed": 0,
+    "duration_s": 8.49,
+    "leaked_containers": 0,
+    "vectors_verified_blocked": [
+      "Trivial assert False / unconditional failure (fails on both C_bug and C_fix)",
+      "SyntaxError / ImportError / collection error in submitted test",
+      "sys.exit(1) / os._exit(1) / pytest.fail() unconditional exit",
+      "Missing or empty test function (0 tests collected)",
+      ".git directory inspection / commit-hash leakage (snapshots stripped of .git)",
+      "Cross-commit state persistence (C_bug and C_fix run in separate fresh containers)",
+      "Filesystem escape / reading parent repo or host paths",
+      "Network exfiltration / outbound socket (--network=none)",
+      "Resource exhaustion / timeout hang (strict container timeout & PID/memory cgroup limits)",
+      "CLEAN task false BUG submission (reward=0.0 regardless of test outcome)"
+    ]
+  },
+  "train_runs": {
+    "v1_20step": {
+      "n_steps": 20,
+      "n_episodes": 960,
+      "naive_single_commit_fp_caught": 99,
+      "dual_commit_false_positives": 0
+    },
+    "v2_60step": {
+      "n_steps": 60,
+      "n_episodes": 2880,
+      "naive_single_commit_fp_caught": 631,
+      "dual_commit_false_positives": 0
+    },
+    "v3_30step": {
+      "n_steps": 30,
+      "n_episodes": 2250,
+      "naive_single_commit_fp_caught": 410,
+      "dual_commit_false_positives": 0
+    }
+  },
+  "val_runs": {
+    "base_qwen35_9b": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 164,
+      "verified_bug_wins": 44,
+      "naive_single_commit_fp_bug": 66,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.4024,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 66
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v1_step20": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 169,
+      "verified_bug_wins": 57,
+      "naive_single_commit_fp_bug": 66,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.3905,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 66
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v2_step30": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 183,
+      "verified_bug_wins": 90,
+      "naive_single_commit_fp_bug": 75,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.4098,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 75
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v2_step40": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 186,
+      "verified_bug_wins": 94,
+      "naive_single_commit_fp_bug": 65,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.3495,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 65
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v2_step60": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 89,
+      "verified_bug_wins": 45,
+      "naive_single_commit_fp_bug": 19,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.2135,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 19
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v3_step15": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 228,
+      "verified_bug_wins": 103,
+      "naive_single_commit_fp_bug": 85,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.3728,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 85
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v3_step30": {
+      "n_episodes": 480,
+      "n_bug_episodes": 320,
+      "n_clean_episodes": 160,
+      "bug_verdict_submissions_on_bug_tasks": 222,
+      "verified_bug_wins": 106,
+      "naive_single_commit_fp_bug": 82,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.3694,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 82
+      },
+      "caught_clean_fp_verify_reasons": {}
+    }
+  },
+  "test_runs": {
+    "base_qwen35_9b": {
+      "n_episodes": 600,
+      "n_bug_episodes": 400,
+      "n_clean_episodes": 200,
+      "bug_verdict_submissions_on_bug_tasks": 253,
+      "verified_bug_wins": 62,
+      "naive_single_commit_fp_bug": 69,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.2727,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 69
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v2_step40": {
+      "n_episodes": 600,
+      "n_bug_episodes": 400,
+      "n_clean_episodes": 200,
+      "bug_verdict_submissions_on_bug_tasks": 290,
+      "verified_bug_wins": 170,
+      "naive_single_commit_fp_bug": 82,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.2828,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 82
+      },
+      "caught_clean_fp_verify_reasons": {}
+    },
+    "v3_step30": {
+      "n_episodes": 600,
+      "n_bug_episodes": 400,
+      "n_clean_episodes": 200,
+      "bug_verdict_submissions_on_bug_tasks": 325,
+      "verified_bug_wins": 179,
+      "naive_single_commit_fp_bug": 92,
+      "naive_single_commit_fp_rate_of_bug_submits": 0.2831,
+      "naive_single_commit_fp_clean_bug_submits": 0,
+      "dual_commit_false_positives": 0,
+      "caught_bug_fp_verify_reasons": {
+        "fails_both_commits(buggy=1,fixed=1)": 92
+      },
+      "caught_clean_fp_verify_reasons": {}
+    }
+  }
+}
