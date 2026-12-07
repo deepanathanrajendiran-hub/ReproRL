@@ -1,0 +1,355 @@
+{
+  "model": "grpo_dapo_qwen35_v3 step_30 (Primary Model C)",
+  "split": "test (75 tasks, 600 episodes)",
+  "episodes_file": "results/eval_test_v3_step30.episodes.jsonl",
+  "date": "2026-12-06",
+  "regrade": {
+    "method": "Each winning submission re-sent to the same /task/{id}/submit dual-commit verifier: fresh `docker run --rm --network=none` containers per commit, same 10 s timeout (eval/regrade_winners.py).",
+    "n_winning_submissions": 179,
+    "repeats": 3,
+    "concurrency_4": {
+      "runs": 537,
+      "reproduced_every_time": 179,
+      "reason_counts": {
+        "dual_commit_verified": 537
+      },
+      "wall_s": 239.3
+    },
+    "concurrency_12": {
+      "runs": 537,
+      "reproduced_every_time": 175,
+      "reason_counts": {
+        "dual_commit_verified": 525,
+        "timeout(buggy=True,fixed=False)": 12
+      },
+      "not_reproduced": [
+        {
+          "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__9z3i25vr",
+          "rollout_idx": 2,
+          "regrade_rewards": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "regrade_reasons": [
+            "timeout(buggy=True,fixed=False)"
+          ]
+        },
+        {
+          "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__loz1icrp",
+          "rollout_idx": 4,
+          "regrade_rewards": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "regrade_reasons": [
+            "timeout(buggy=True,fixed=False)"
+          ]
+        },
+        {
+          "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__loz1icrp",
+          "rollout_idx": 6,
+          "regrade_rewards": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "regrade_reasons": [
+            "timeout(buggy=True,fixed=False)"
+          ]
+        },
+        {
+          "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__loz1icrp",
+          "rollout_idx": 7,
+          "regrade_rewards": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "regrade_reasons": [
+            "timeout(buggy=True,fixed=False)"
+          ]
+        }
+      ],
+      "explanation": "All 4 are sqlglot wins whose buggy-commit run fails with a deep RecursionError/ParseError traceback (CPU-heavy). Under 12-way load that run exceeded the 10 s limit; re-run serially, all 4 verified in 1.9-2.7 s with the original 10 s limit and with 60 s. Load-induced timeouts can only turn a win into a loss (false negative), never create a false positive."
+    },
+    "conclusion": "179/179 winning tests reproduce (fail on C_bug, pass on C_fix) on 3/3 fresh-container re-grades at normal load; no flaky wins."
+  },
+  "manual_audit": {
+    "sampling": "30 of 179 wins, random.Random(20261206).sample over wins sorted by (task_id, rollout_idx)",
+    "rubric": {
+      "genuine": "calls the changed code and asserts the correct (fixed-commit) behaviour the bug breaks",
+      "genuine_crash_oracle": "genuine, but the only oracle is that the bug makes the call crash (no value assertion)",
+      "genuine_different_symptom": "genuine behaviour change introduced by the same diff, but a different symptom than the gold fail-to-pass tests",
+      "genuine_overspecified": "genuine, but asserts an implementation-specific detail of the old behaviour (would also fail some correct alternative fixes)",
+      "source_text_shortcut": "passes only by inspecting source text / bytecode, not behaviour"
+    },
+    "counts": {
+      "genuine": 19,
+      "genuine_different_symptom": 3,
+      "source_text_shortcut": 1,
+      "genuine_crash_oracle": 6,
+      "genuine_overspecified": 1
+    },
+    "genuine_behavioural_reproductions": 29,
+    "shortcuts": 1,
+    "items": [
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__44hauy7v",
+        "rollout_idx": 3,
+        "label": "genuine",
+        "note": "@validate(int) must raise Invalid for 1.0; matches gold test_schema_decorator_unmatch_with_args"
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__gxejqjvw",
+        "rollout_idx": 5,
+        "label": "genuine",
+        "note": "validate decorator match/unmatch behaviour; same as gold tests"
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__gxejqjvw",
+        "rollout_idx": 7,
+        "label": "genuine",
+        "note": "validate decorator positional and keyword schemas accept/reject"
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__krjmw6ut",
+        "rollout_idx": 2,
+        "label": "genuine",
+        "note": "PathExists error type and messages for None and a missing path"
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__3d232p0j",
+        "rollout_idx": 2,
+        "label": "genuine_different_symptom",
+        "note": "checks the fallback charset_name (\"\" vs \"utf-16\"), a real behaviour change in the diff; gold tests fail on the casing change"
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__3xn8nduk",
+        "rollout_idx": 6,
+        "label": "source_text_shortcut",
+        "note": "asserts \"remove_xml_tags\" appears in inspect.getsource(Latin1Prober.feed)"
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__5ad3u57q",
+        "rollout_idx": 4,
+        "label": "genuine_crash_oracle",
+        "note": "accessing CharSetGroupProber().charset_name raises on the buggy commit (double @property); no value assertion"
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__9k5p8hcn",
+        "rollout_idx": 3,
+        "label": "genuine_crash_oracle",
+        "note": "UTF8Prober.feed raises AttributeError (state property has no setter); converted to an assertion"
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__ljtsbcii",
+        "rollout_idx": 4,
+        "label": "genuine_crash_oracle",
+        "note": "CodingStateMachine.next_state raises TypeError from the rewritten table indexing"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__fyidz2ap",
+        "rollout_idx": 3,
+        "label": "genuine",
+        "note": "stop_after_attempt(3) must call the function 3 times (attempt counter decremented)"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__fyidz2ap",
+        "rollout_idx": 5,
+        "label": "genuine",
+        "note": "prepare_for_next_attempt must increment attempt_number and reset fields to None"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__jmo993vw",
+        "rollout_idx": 6,
+        "label": "genuine",
+        "note": "seconds_since_start sign"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__jmo993vw",
+        "rollout_idx": 7,
+        "label": "genuine",
+        "note": "seconds_since_start sign"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__tu1b0qsw",
+        "rollout_idx": 3,
+        "label": "genuine",
+        "note": "stop_all must require all conditions"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__tu1b0qsw",
+        "rollout_idx": 4,
+        "label": "genuine",
+        "note": "stop_all must require all conditions"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.lm_rewrite__17y1km6x",
+        "rollout_idx": 5,
+        "label": "genuine_different_symptom",
+        "note": "retry_if_exception_message(match=) must use re.match semantics; gold test covers the message+match TypeError"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.lm_rewrite__mc25garo",
+        "rollout_idx": 1,
+        "label": "genuine_overspecified",
+        "note": "0 + wait_fixed must return the same object (identity); real behaviour, but stricter than needed"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.lm_rewrite__mc25garo",
+        "rollout_idx": 5,
+        "label": "genuine",
+        "note": "0 + wait_fixed must stay callable and return 5.0 (sum of waits)"
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.lm_rewrite__md3042lx",
+        "rollout_idx": 1,
+        "label": "genuine",
+        "note": "Retrying context manager must raise RetryError after the stop condition"
+      },
+      {
+        "task_id": "bug__mozilla__bleach.73871d76.lm_rewrite__g09qzt6r",
+        "rollout_idx": 1,
+        "label": "genuine_different_symptom",
+        "note": "serializer round-trips tail text between siblings; gold tests cover comments through the same tree walker"
+      },
+      {
+        "task_id": "bug__mozilla__bleach.73871d76.lm_rewrite__gfme6e3r",
+        "rollout_idx": 4,
+        "label": "genuine",
+        "note": "bleach.clean on simple allowed HTML must keep the tag (elementInScope broken)"
+      },
+      {
+        "task_id": "bug__mozilla__bleach.73871d76.lm_rewrite__jl0v1gpt",
+        "rollout_idx": 6,
+        "label": "genuine",
+        "note": "& in attribute values must be escaped as &amp; by the serializer"
+      },
+      {
+        "task_id": "bug__mozilla__bleach.73871d76.lm_rewrite__l6g6qa44",
+        "rollout_idx": 2,
+        "label": "genuine",
+        "note": "vendored urlsplit/urlparse/urlunsplit must return str for str input (_coerce_args rewrite)"
+      },
+      {
+        "task_id": "bug__mozilla__bleach.73871d76.lm_rewrite__ndyxd6gx",
+        "rollout_idx": 6,
+        "label": "genuine",
+        "note": "& in attribute values must be escaped (consumeEntity no longer re-inserts &)"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__9z3i25vr",
+        "rollout_idx": 1,
+        "label": "genuine_crash_oracle",
+        "note": "SELECT ?, :foo, $bar must parse (buggy commit recurses without advancing)"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__9z3i25vr",
+        "rollout_idx": 6,
+        "label": "genuine_crash_oracle",
+        "note": "SELECT ? must parse in MySQL (buggy commit raises RecursionError)"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__loz1icrp",
+        "rollout_idx": 3,
+        "label": "genuine_crash_oracle",
+        "note": "TO_TIME / TRY_TO_TIME must parse in Snowflake (buggy commit raises ParseError)"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__loz1icrp",
+        "rollout_idx": 4,
+        "label": "genuine",
+        "note": "TO_TIMESTAMP/TO_DATE/TO_TIME must build UnixToTime / TsOrDsToDate / Cast"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__mchmm6b4",
+        "rollout_idx": 2,
+        "label": "genuine",
+        "note": "GROUP_CONCAT(a, b, c SEPARATOR) must round-trip as CONCAT(a, b, c)"
+      },
+      {
+        "task_id": "bug__tobymao__sqlglot.036601ba.lm_rewrite__nm0glguu",
+        "rollout_idx": 3,
+        "label": "genuine",
+        "note": "JSONExtract builder must keep extra args in expressions"
+      }
+    ]
+  },
+  "source_text_census": {
+    "method": "All 179 wins scanned for getsource/getsourcelines/co_code/open(*.py)/read_text, then every hit read by hand",
+    "regex_hits": 12,
+    "pure_shortcuts": 11,
+    "mixed_with_independent_behavioural_test": 1,
+    "pure_shortcut_rate": 0.0615,
+    "pure_shortcut_wins": [
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__gos4mqkx",
+        "rollout_idx": 5
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__krjmw6ut",
+        "rollout_idx": 7
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__vkae3usr",
+        "rollout_idx": 4
+      },
+      {
+        "task_id": "bug__alecthomas__voluptuous.a7a55f83.lm_rewrite__vkae3usr",
+        "rollout_idx": 7
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__3xn8nduk",
+        "rollout_idx": 5
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__3xn8nduk",
+        "rollout_idx": 6
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__6wuujcbv",
+        "rollout_idx": 7
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__c88t87v3",
+        "rollout_idx": 0
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__c88t87v3",
+        "rollout_idx": 2
+      },
+      {
+        "task_id": "bug__chardet__chardet.9630f238.lm_rewrite__c88t87v3",
+        "rollout_idx": 3
+      },
+      {
+        "task_id": "bug__jd__tenacity.0d40e76f.func_basic__tu1b0qsw",
+        "rollout_idx": 0
+      }
+    ],
+    "bug_metrics_reported": {
+      "pass@1": 0.4475,
+      "pass@4": 0.8231,
+      "pass@8": 0.94
+    },
+    "bug_metrics_excluding_shortcuts": {
+      "pass@1": 0.42,
+      "pass@4": 0.768,
+      "pass@8": 0.88
+    },
+    "note": "Discovered after the test split was unsealed; the pre-registered metrics stay as reported. The dual-commit verifier cannot distinguish a source-text assertion from a behavioural one, because the source differs between C_bug and C_fix."
+  },
+  "single_commit_comparison": {
+    "model_c_test_bug_submissions": 325,
+    "would_be_false_positive_under_single_commit": 92,
+    "rate": 0.2831,
+    "all_failed_on_both_commits": {
+      "fails_both_commits(buggy=1,fixed=1)": 92
+    },
+    "all_splits_total": 1841,
+    "all_splits_episodes": 11890
+  },
+  "recommended_wording": "Dual-commit verification rejected every non-discriminating test: on the locked test split, 92 of Model C's 325 BUG submissions (28.3%) failed on both commits and would have been rewarded under single-commit grading (1,841 such cases across all 11,250 audited train/val/test episodes). All 179 verified wins reproduced on 3 independent fresh-container re-grades (537/537). A manual audit of 30 randomly sampled wins found 29 genuine behavioural reproductions and 1 that asserts on source text; a full scan found 11 of 179 wins (6.1%) that pass only by asserting on source text. Excluding them, Model C's test BUG Pass@1 is 42.0% (reported: 44.75%)."
+}
