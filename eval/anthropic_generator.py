@@ -5,11 +5,14 @@ the API through the official SDK so thinking, stop sequences and prompt caching 
 instead of being dropped by a proxy.
 
 Protocol notes (kept identical to the Qwen evals wherever the API allows):
-  - Same system prompt, turn-0 prompt, tools, observations, turn budget and verifier.
+  - Same turn-0 prompt, tools, observations, turn budget and verifier.
+  - The model reasons in its own thinking (`thinking={"type": "adaptive"}` for the reference run) and
+    replies with only `<action>...</action>`: Claude Sonnet 5.5 refuses requests to write its reasoning
+    in the reply (`reasoning_extraction`), so the system prompt's turn-format lines and the tool-error
+    hint are the only prompt text that differs (see `adapt_for_claude`).
+  - `max_tokens` caps thinking + reply together per turn, the same cap the Qwen evals use.
   - `stop_sequences=["</action>"]`; the API strips the matched stop string, so it is restored here
     exactly as the vLLM backend does.
-  - `thinking={"type": "between_tools"}` turns off hidden up-front thinking, so the model reasons only
-    in the visible `<think>` block under the same per-turn `max_tokens` cap as Qwen.
   - Sampling temperature cannot be set on Claude Sonnet 5.5 (the API rejects it); the harness's
     `temperature` argument is ignored and the model's default sampling is used.
 """
@@ -60,6 +63,38 @@ def finalize_text(text: str, stop_reason: Optional[str]) -> str:
     return text
 
 
+
+# Claude Sonnet 5.5 refuses requests that ask it to write its reasoning in the reply
+# (`stop_reason="refusal"`, category `reasoning_extraction`). For this backend it reasons in its own
+# thinking and replies with only the action; these are the only prompt lines that change.
+QWEN_TURN_SHAPE = (
+    "Every turn has exactly this shape:\n"
+    "<think>\n"
+    "2-4 short sentences: what the last observation showed and why your next action follows from it.\n"
+    "</think>\n"
+    '<action>{"name": "<tool>", "args": {...}}</action>\n'
+)
+CLAUDE_TURN_SHAPE = (
+    "Every turn has exactly this shape (decide from the last observation, then reply with only the action):\n"
+    '<action>{"name": "<tool>", "args": {...}}</action>\n'
+    "Write the call as JSON inside <action> tags exactly as shown; no other tool-call syntax is read.\n"
+)
+QWEN_TOOL_ERROR = "Reply with <think>...</think> followed by exactly one valid JSON tool call"
+CLAUDE_TOOL_ERROR = "Reply with exactly one valid JSON tool call"
+
+
+def adapt_for_claude(system: str, messages: List[Dict[str, str]]) -> Tuple[str, List[Dict[str, str]]]:
+    """Swap the visible-<think> turn format for an action-only one; fail loudly if the prompt drifted."""
+    if QWEN_TURN_SHAPE not in system:
+        raise ValueError("SYSTEM_PROMPT turn-shape block changed; update eval/anthropic_generator.py")
+    system = system.replace(QWEN_TURN_SHAPE, CLAUDE_TURN_SHAPE)
+    adapted = [
+        {**m, "content": m["content"].replace(QWEN_TOOL_ERROR, CLAUDE_TOOL_ERROR)} if m["role"] == "user" else m
+        for m in messages
+    ]
+    return system, adapted
+
+
 class AnthropicGenerator:
     """Async batch generator over the Claude Messages API with a concurrency cap and usage accounting."""
 
@@ -98,9 +133,10 @@ class AnthropicGenerator:
         }
 
     def request_kwargs(self, conversation: List[Dict[str, str]], max_tokens: int) -> Dict[str, Any]:
-        system, messages = split_system(conversation)
+        system, messages = adapt_for_claude(*split_system(conversation))
         kwargs: Dict[str, Any] = {
             "model": self.model,
+            # Hard cap on thinking + reply together, the same per-turn cap the Qwen evals use.
             "max_tokens": max_tokens,
             "system": system,
             "messages": messages,

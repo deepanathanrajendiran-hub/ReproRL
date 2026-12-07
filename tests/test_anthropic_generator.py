@@ -75,3 +75,16 @@ async def test_generate_batch_request_shape_and_usage(tmp_path: Path) -> None:
 def test_rejects_unknown_thinking_mode() -> None:
     with pytest.raises(ValueError):
         AnthropicGenerator(model="claude-sonnet-5-5", thinking="disabled", client=SimpleNamespace())
+
+def test_adapt_for_claude_drops_visible_think_requests_only() -> None:
+    from eval.anthropic_generator import adapt_for_claude
+
+    system, msgs = split_system(_turn0())
+    err = {"role": "user", "content": "[Tool Error] Reply with <think>...</think> followed by exactly one valid JSON tool call inside <action>...</action> using one of: read_file, grep, run_pytest, submit."}
+    new_system, new_msgs = adapt_for_claude(system, msgs + [{"role": "assistant", "content": "x"}, err])
+    assert "<think>" not in new_system and "<think>" not in new_msgs[-1]["content"]
+    # Everything after the turn-format block (tools, workflow) is unchanged.
+    assert new_system.split("Tools (exactly one per turn")[1] == system.split("Tools (exactly one per turn")[1]
+    assert new_msgs[:2] == msgs + [{"role": "assistant", "content": "x"}]
+    with pytest.raises(ValueError):
+        adapt_for_claude("a different system prompt", msgs)
