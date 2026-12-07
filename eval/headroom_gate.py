@@ -158,6 +158,16 @@ def summarize_headroom(
 
 
 def _build_generator(args: argparse.Namespace) -> BatchGenerator:
+    if args.backend == "anthropic":
+        from eval.anthropic_generator import AnthropicGenerator
+
+        return AnthropicGenerator(
+            model=args.model,
+            thinking=args.thinking,
+            effort=args.effort or None,
+            max_concurrent=args.max_concurrent,
+            usage_path=Path(args.out).with_suffix(".usage.json"),
+        )
     if args.backend == "openai":
         if not args.llm_base_url:
             raise ValueError("--llm-base-url is required when --backend openai")
@@ -366,7 +376,7 @@ async def run_headroom_gate(args: argparse.Namespace) -> Dict[str, Any]:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Run Pass@8 evaluation on train, val, or locked test split")
-    parser.add_argument("--backend", default="vllm", choices=["vllm", "openai"])
+    parser.add_argument("--backend", default="vllm", choices=["vllm", "openai", "anthropic"])
     parser.add_argument("--tasks", default="data/tasks.jsonl")
     parser.add_argument("--splits", default="data/splits.json")
     parser.add_argument("--split", default="val", choices=["train", "val", "test"])
@@ -376,6 +386,8 @@ def main() -> None:
     parser.add_argument("--model", default="Qwen/Qwen2.5-Coder-7B-Instruct")
     parser.add_argument("--lora-path", default="", help="Optional LoRA adapter directory for vLLM eval")
     parser.add_argument("--api-key", default=os.environ.get("OPENAI_API_KEY", "EMPTY"))
+    parser.add_argument("--thinking", default="between_tools", choices=["between_tools", "adaptive"], help="--backend anthropic only")
+    parser.add_argument("--effort", default="", help="--backend anthropic only: low|medium|high (empty = API default)")
     parser.add_argument("--group-size", type=int, default=8)
     parser.add_argument("--max-turns", type=int, default=MAX_TURNS)
     parser.add_argument("--temperature", type=float, default=0.7)

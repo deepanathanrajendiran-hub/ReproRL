@@ -1,0 +1,182 @@
+"""Claude (Anthropic Messages API) backend for the multi-turn eval harness.
+
+Used only for the post-test frontier reference runs (see the PREREG addendum of 2026-12-06). It talks to
+the API through the official SDK so thinking, stop sequences and prompt caching are set explicitly
+instead of being dropped by a proxy.
+
+Protocol notes (kept identical to the Qwen evals wherever the API allows):
+  - Same system prompt, turn-0 prompt, tools, observations, turn budget and verifier.
+  - `stop_sequences=["</action>"]`; the API strips the matched stop string, so it is restored here
+    exactly as the vLLM backend does.
+  - `thinking={"type": "between_tools"}` turns off hidden up-front thinking, so the model reasons only
+    in the visible `<think>` block under the same per-turn `max_tokens` cap as Qwen.
+  - Sampling temperature cannot be set on Claude Sonnet 5.5 (the API rejects it); the harness's
+    `temperature` argument is ignored and the model's default sampling is used.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+from collections import Counter
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Tuple
+
+from env.protocol import ACTION_CLOSE, ACTION_OPEN, STOP_SEQUENCES
+from env.rollout import GenerationResult
+
+# USD per million tokens, from platform.claude.com model pages (checked 2026-12-06).
+PRICES_PER_MTOK: Dict[str, Dict[str, float]] = {
+    "claude-sonnet-5-5": {"input": 2.0, "cache_write_5m": 2.5, "cache_read": 0.10, "output": 10.0},
+}
+
+THINKING_MODES = ("between_tools", "adaptive")
+
+
+def split_system(conversation: List[Dict[str, str]]) -> Tuple[str, List[Dict[str, str]]]:
+    """Move the leading system message to the top-level `system` field the Messages API expects."""
+    system = ""
+    messages: List[Dict[str, str]] = []
+    for i, m in enumerate(conversation):
+        if m["role"] == "system":
+            if i != 0:
+                raise ValueError("Only a leading system message is supported by the frontier eval backend")
+            system = m["content"]
+        else:
+            messages.append({"role": m["role"], "content": m["content"]})
+    if not messages or messages[-1]["role"] != "user":
+        raise ValueError("Conversation must end with a user turn (no assistant prefill)")
+    return system, messages
+
+
+def finalize_text(text: str, stop_reason: Optional[str]) -> str:
+    """Restore the stripped `</action>` and keep only the first action, matching the vLLM backend."""
+    if stop_reason == "stop_sequence" and ACTION_OPEN in text and ACTION_CLOSE not in text:
+        text = text + ACTION_CLOSE
+    if ACTION_CLOSE in text:
+        text = text[: text.index(ACTION_CLOSE) + len(ACTION_CLOSE)]
+    if ACTION_OPEN in text and ACTION_CLOSE not in text:
+        text = text + ACTION_CLOSE
+    return text
+
+
+class AnthropicGenerator:
+    """Async batch generator over the Claude Messages API with a concurrency cap and usage accounting."""
+
+    def __init__(
+        self,
+        *,
+        model: str,
+        thinking: str = "between_tools",
+        effort: Optional[str] = None,
+        max_concurrent: int = 16,
+        max_retries: int = 8,
+        usage_path: Optional[Path] = None,
+        client: Any = None,
+    ) -> None:
+        if thinking not in THINKING_MODES:
+            raise ValueError(f"thinking must be one of {THINKING_MODES}, got {thinking!r}")
+        if client is None:
+            import anthropic
+
+            client = anthropic.AsyncAnthropic(max_retries=max_retries)
+        self.client = client
+        self.model = model
+        self.thinking = thinking
+        self.effort = effort
+        self.usage_path = usage_path
+        self._sem = asyncio.Semaphore(max_concurrent)
+        self.usage: Dict[str, Any] = {
+            "requests": 0,
+            "input_tokens": 0,
+            "cache_creation_input_tokens": 0,
+            "cache_read_input_tokens": 0,
+            "output_tokens": 0,
+            "stop_reasons": Counter(),
+            "refusal_categories": Counter(),
+            "thinking_blocks_dropped": 0,
+        }
+
+    def request_kwargs(self, conversation: List[Dict[str, str]], max_tokens: int) -> Dict[str, Any]:
+        system, messages = split_system(conversation)
+        kwargs: Dict[str, Any] = {
+            "model": self.model,
+            "max_tokens": max_tokens,
+            "system": system,
+            "messages": messages,
+            "stop_sequences": list(STOP_SEQUENCES),
+            "thinking": {"type": self.thinking},
+            # Automatic caching: each turn re-reads the conversation prefix written by the previous turn.
+            "cache_control": {"type": "ephemeral"},
+        }
+        if self.effort:
+            kwargs["output_config"] = {"effort": self.effort}
+        return kwargs
+
+    def _record(self, resp: Any) -> None:
+        u = resp.usage
+        self.usage["requests"] += 1
+        self.usage["input_tokens"] += int(u.input_tokens or 0)
+        self.usage["cache_creation_input_tokens"] += int(u.cache_creation_input_tokens or 0)
+        self.usage["cache_read_input_tokens"] += int(u.cache_read_input_tokens or 0)
+        self.usage["output_tokens"] += int(u.output_tokens or 0)
+        self.usage["stop_reasons"][str(resp.stop_reason)] += 1
+        if resp.stop_reason == "refusal":
+            details = getattr(resp, "stop_details", None)
+            self.usage["refusal_categories"][str(getattr(details, "category", None))] += 1
+        self.usage["thinking_blocks_dropped"] += sum(1 for b in resp.content if b.type != "text")
+
+    def cost_usd(self) -> Optional[float]:
+        p = PRICES_PER_MTOK.get(self.model)
+        if p is None:
+            return None
+        u = self.usage
+        return round(
+            (
+                u["input_tokens"] * p["input"]
+                + u["cache_creation_input_tokens"] * p["cache_write_5m"]
+                + u["cache_read_input_tokens"] * p["cache_read"]
+                + u["output_tokens"] * p["output"]
+            )
+            / 1e6,
+            6,
+        )
+
+    def write_usage(self) -> None:
+        if self.usage_path is None:
+            return
+        payload = {
+            "model": self.model,
+            "thinking": self.thinking,
+            "effort": self.effort or "api_default",
+            "temperature": "api_default (not settable)",
+            **{k: (dict(v) if isinstance(v, Counter) else v) for k, v in self.usage.items()},
+            "estimated_cost_usd": self.cost_usd(),
+        }
+        self.usage_path.parent.mkdir(parents=True, exist_ok=True)
+        self.usage_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
+
+    async def _one(self, conversation: List[Dict[str, str]], max_tokens: int) -> GenerationResult:
+        async with self._sem:
+            resp = await self.client.messages.create(**self.request_kwargs(conversation, max_tokens))
+        self._record(resp)
+        text = "".join(b.text for b in resp.content if b.type == "text")
+        u = resp.usage
+        cache_read = int(u.cache_read_input_tokens or 0)
+        return GenerationResult(
+            text=finalize_text(text, resp.stop_reason),
+            prompt_tokens=int(u.input_tokens or 0) + int(u.cache_creation_input_tokens or 0) + cache_read,
+            cached_tokens=cache_read,
+            completion_tokens=int(u.output_tokens or 0),
+        )
+
+    async def generate_batch(
+        self,
+        conversations: List[List[Dict[str, str]]],
+        *,
+        temperature: float = 0.7,  # ignored: not settable on this model
+        max_tokens: int = 1536,
+    ) -> List[GenerationResult]:
+        results = list(await asyncio.gather(*(self._one(c, max_tokens) for c in conversations)))
+        self.write_usage()
+        return results
