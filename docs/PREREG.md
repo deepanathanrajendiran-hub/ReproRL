@@ -56,7 +56,7 @@ Models evaluated once on locked `test` (`G = 8`, `600` episodes per model, `max_
 ---
 
 ## Post-Test Frontier Reference Addendum (2026-12-06 — Recorded Before Any Frontier-Model Episode)
-Status: written after `test` was unsealed for Models A and C and the Stage-1 ablation (commit `817bb8c`). This is **not** a pre-registered comparison. It changes neither Model C nor any primary result, and it is reported as an external reference point only.
+Status: written after `test` was unsealed for Models A and C and the Stage-1 ablation (commit `a2390f8`; `817bb8c` before the 2026-12-06 history rewrite that removed the GPT-generated SFT data files, which preserved commit dates). This is **not** a pre-registered comparison. It changes neither Model C nor any primary result, and it is reported as an external reference point only.
 
 - **Model**: `claude-sonnet-5-5` on the Claude API, through the official `anthropic` SDK (`eval/anthropic_generator.py`, `eval/headroom_gate.py --backend anthropic`).
 - **Identical to the Qwen test evals**: system prompt, turn-0 prompt, 4 tools, observations and turn footer, `MAX_TURNS = 8` + 1 final submit-only turn, dual-commit verifier, `G = 8`, all 75 `test` tasks (600 episodes), `max_tokens = 1536` per turn, stop sequence `</action>` (restored after the API strips it, as in the vLLM backend).

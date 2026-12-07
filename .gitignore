@@ -14,3 +14,5 @@ results/*.episodes.jsonl
 __pycache__/
 *.pyc
 data/sft_recovery_raw_v2.jsonl
+# GPT-generated SFT distillation traces: kept locally, never published
+data/sft_*.jsonl
