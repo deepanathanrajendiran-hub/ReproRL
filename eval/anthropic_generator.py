@@ -28,9 +28,11 @@ from typing import Any, Dict, List, Optional, Tuple
 from env.protocol import ACTION_CLOSE, ACTION_OPEN, STOP_SEQUENCES
 from env.rollout import GenerationResult
 
-# USD per million tokens, from platform.claude.com model pages (checked 2026-12-06).
+# USD per million tokens, from platform.claude.com model pages (checked 2026-12-06). Haiku 5.5 uses the
+# tier for prompts up to 100,000 tokens (every prompt in these evals is far below that).
 PRICES_PER_MTOK: Dict[str, Dict[str, float]] = {
     "claude-sonnet-5-5": {"input": 2.0, "cache_write_5m": 2.5, "cache_read": 0.10, "output": 10.0},
+    "claude-haiku-5-5": {"input": 0.10, "cache_write_5m": 0.125, "cache_read": 0.01, "output": 0.50},
 }
 
 THINKING_MODES = ("between_tools", "adaptive")
