@@ -232,7 +232,7 @@
   },
   "training_step_wall_clock_breakdown": {
     "v2_60step_g4": {
-      "label": "v2 60-step (6x8=48 eps/step, ppo_epochs=2, G4-96GB)",
+      "label": "v2 60-step (8x8=64 eps/step, ppo_epochs=2, G4-96GB)",
       "n_steps": 60,
       "step_total_s": 457.52,
       "gen_s": 247.89,

@@ -1,6 +1,6 @@
 {
   "summary": {
-    "total_episodes_audited": 11250,
+    "total_episodes_audited": 11890,
     "total_naive_single_commit_fp_caught": 1841,
     "train_naive_single_commit_fp_caught": 1140,
     "val_naive_single_commit_fp_caught": 458,
@@ -8,7 +8,7 @@
     "dual_commit_false_positives_total": 0,
     "red_team_suite_passed": "15/15",
     "leaked_docker_containers": 0,
-    "key_finding": "Without dual-commit verification (requiring test FAIL on C_bug AND PASS on C_fix), 1841 broken/non-discriminating tests across 11250 episodes would have received false-positive reward=1.0 during training and evaluation. Dual-commit mechanical verification blocked 100% of them (0 false positives) and rejected 15/15 synthetic Docker red-team exploits."
+    "key_finding": "Without dual-commit verification (requiring test FAIL on C_bug AND PASS on C_fix), 1841 broken/non-discriminating tests across 11890 episodes would have received false-positive reward=1.0 during training and evaluation. Dual-commit mechanical verification blocked 100% of them (0 false positives) and rejected 15/15 synthetic Docker red-team exploits."
   },
   "red_team_docker_suite": {
     "test_file": "tests/test_reward_hacks.py",
@@ -33,13 +33,13 @@
   "train_runs": {
     "v1_20step": {
       "n_steps": 20,
-      "n_episodes": 960,
+      "n_episodes": 640,
       "naive_single_commit_fp_caught": 99,
       "dual_commit_false_positives": 0
     },
     "v2_60step": {
       "n_steps": 60,
-      "n_episodes": 2880,
+      "n_episodes": 3840,
       "naive_single_commit_fp_caught": 631,
       "dual_commit_false_positives": 0
     },
