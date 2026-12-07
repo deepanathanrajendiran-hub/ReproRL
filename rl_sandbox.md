@@ -1,6 +1,6 @@
 # `repro-rl`: Execution-Verified Multi-Turn RLVR for Bug Reproduction & Clean-Diff Restraint
 
-> **One-Line Summary**: Built an end-to-end, judge-free multi-turn Reinforcement Learning with Verifiable Rewards (GRPO/DAPO) system and hardened Docker execution sandbox that trains `Qwen3.5-9B` (LoRA) to interactively inspect repositories, write execution-verified bug-reproduction tests, and abstain on clean PRs — achieving **2.89× BUG Pass@1 (`15.5% → 44.8%`)**, **`94.0%` BUG Pass@8 (`47/50`)**, and **2.33× Clean-Diff Restraint (`31.5% → 73.5%`)** on 5 completely unseen repositories (`p < 0.0001`), with **0 false positives across 11,890 audited episodes**.
+> **One-Line Summary**: Built an end-to-end, judge-free multi-turn Reinforcement Learning with Verifiable Rewards (GRPO/DAPO) system and hardened Docker execution sandbox that trains `Qwen3.5-9B` (LoRA) to interactively inspect repositories, write execution-verified bug-reproduction tests, and abstain on clean PRs — achieving **2.89× BUG Pass@1 (`15.5% → 44.8%`)**, **`94.0%` BUG Pass@8 (`47/50`)**, and **2.33× Clean-Diff Restraint (`31.5% → 73.5%`)** on 5 completely unseen repositories (`p < 0.0001`). All 179 verified test wins reproduce on 3/3 fresh-container re-grades; a post-hoc audit found 11/179 (`6.1%`) that pass only by asserting on source text (BUG Pass@1 `42.0%` excluding them).
 
 ---
 
@@ -8,7 +8,7 @@
 
 ### Option A — ML / RL Post-Training Engineer Focus
 - **Execution-Verified Multi-Turn RLVR (`repro-rl`)**: Engineered a judge-free multi-turn GRPO/DAPO post-training pipeline (PyTorch + PEFT LoRA + vLLM V1) for `Qwen/Qwen3.5-9B` inside a hardened Docker repo sandbox, lifting locked unseen-repo **BUG Pass@1 by +29.3 pp (`15.5% → 44.8%`, `p<0.0001`)**, **BUG Pass@4 by +37.3 pp (`45.0% → 82.3%`)**, **BUG Pass@8 to `94.0%` (`47/50`)**, and **Clean-Diff Restraint by +42.0 pp (`31.5% → 73.5%`, `p<0.0001`)** across 5 zero-overlap repositories (10k paired bootstrap).
-- **Anti-Reward-Hacking Dual-Commit Verifier**: Designed an isolated dual-commit mechanical reward oracle (`R ∈ {0, 1}`, requiring `pytest` JUnit XML failure on `C_bug` and clean pass on `C_fix` in separate `.git`-stripped, `--network=none` containers), blocking **1,841 naive single-commit false positives** (`28.3%` of test submissions) across **11,890 audited episodes** with **0 dual-commit FPs** and **15/15** synthetic Docker red-team exploits rejected.
+- **Anti-Reward-Hacking Dual-Commit Verifier**: Designed an isolated dual-commit mechanical reward oracle (`R ∈ {0, 1}`, requiring `pytest` JUnit XML failure on `C_bug` and clean pass on `C_fix` in separate `.git`-stripped, `--network=none` containers), rejecting **1,841 non-discriminating tests** that a single-commit check would have rewarded across **11,890 audited episodes** (on locked `test`, `92/325 = 28.3%` of Model C's BUG submissions failed on both commits) and **15/15** synthetic Docker red-team exploits; all **179/179** verified test wins reproduced on 3/3 fresh-container re-grades (`537/537`), and a manual + full audit found **11/179 (`6.1%`) source-text shortcuts** the dual-commit check cannot catch, disclosed with metrics excluding them.
 - **RL Stability & Operating-Point Control**: Diagnosed KL-driven conservative `CLEAN` policy collapse at Step 60 (`KL=0.097`) and built a two-stage cosine-LR GRPO/DAPO refinement recipe (`kl_beta=0.10`, Schulman `k3` KL pinned in `[0.015, 0.024]`, asymmetric BUG/CLEAN batching), cutting premature `CLEAN` give-ups on buggy PRs **3× (`6.0% → 2.0%`)** and invalid tool calls by **78% (`7.2% → 1.6%`)** with `0%` sequence truncation up to `14.1k` tokens.
 - **Single-GPU Co-Located Rollout & Training Orchestration**: Built single-GPU vLLM V1 sleep/wake memory sharing (`sleep(level=1)`), live per-step LoRA weight sync, and assistant-only `lm_head` logit slicing (`33.1 GB` peak VRAM), achieving a **4.22× multi-turn prefill speedup** (`2.38×` end-to-end generation speedup, `76.6%` cache hit rate) via prefix caching and **2.34× faster RLVR steps** on Blackwell G4 vs A100-80GB.
 
@@ -20,7 +20,7 @@
 ### Option C — Compact 3-Bullet Version
 - Built **`repro-rl`**, a judge-free multi-turn RLVR (GRPO/DAPO) framework and hardened Docker code-execution sandbox training `Qwen3.5-9B` (LoRA) to reproduce real Python bugs via `pytest` and abstain on clean PRs; verified across 330 tasks (`22` repos) with strict repo-disjoint splits.
 - Improved unseen-repo **BUG Pass@1 by 2.89× (`15.5% → 44.8%`)**, **BUG Pass@8 to `94.0%` (`47/50`)**, and **Clean-Diff Restraint by 2.33× (`31.5% → 73.5%`)** (`p < 0.0001`, 10k paired bootstrap across 5 locked unseen repos) while cutting invalid tool calls by `78%`.
-- Engineered dual-commit isolated verification (**1,841 naive false positives caught, 0 dual-commit FPs across 11,890 episodes; 15/15 red-team exploits blocked**) and single-GPU vLLM sleep/wake + prefix-caching orchestration (**4.22× prefill speedup**, **2.38× generation speedup**, `33.1 GB` peak VRAM).
+- Engineered dual-commit isolated verification (**1,841 non-discriminating tests rejected across 11,890 episodes; 179/179 verified wins reproduced on re-grade; 11/179 source-text shortcuts found and disclosed; 15/15 red-team exploits blocked**) and single-GPU vLLM sleep/wake + prefix-caching orchestration (**4.22× prefill speedup**, **2.38× generation speedup**, `33.1 GB` peak VRAM).
 
 ---
 
@@ -57,15 +57,15 @@ Static LLM code review suffers from two structural failures that block Reinforce
 ```
 
 ### Core Engineering Choices
-- **Hardened Native `arm64` Docker Sandbox** ([mac_sandbox/runner.py](file:///Users/deeps/Documents/multi_rl/mac_sandbox/runner.py), [mac_sandbox/server.py](file:///Users/deeps/Documents/multi_rl/mac_sandbox/server.py), [sandbox_image/Dockerfile](file:///Users/deeps/Documents/multi_rl/sandbox_image/Dockerfile)):
+- **Hardened Native `arm64` Docker Sandbox** ([mac_sandbox/runner.py](mac_sandbox/runner.py), [mac_sandbox/server.py](mac_sandbox/server.py), [sandbox_image/Dockerfile](sandbox_image/Dockerfile)):
   - 1 shared `python:3.11-slim` + `pytest` base image paired with cached, pre-built Linux `arm64` per-repo virtualenvs (`repo_venvs/<repo>`) mounted read-only (`:ro`), eliminating per-task image bloat and dependency install latency.
   - Ephemeral repo snapshots pre-warmed with `.git` completely stripped so the agent can never inspect git history or future fix commits.
   - Every `run_pytest` and `/submit` call runs in a fresh container (`--user 65534:65534`, `--network=none`, `--read-only`, `--cap-drop=ALL`, `--security-opt=no-new-privileges:true`, `--cpus=1.0`, `--memory=256m`, `--memory-swap=256m`, `--pids-limit=64`, `--tmpfs /tmp:rw,noexec,nosuid,size=64m`, hard `10s` timeout + guaranteed `docker rm -f`).
-- **Minimal 4-Tool Multi-Turn Protocol** ([env/protocol.py](file:///Users/deeps/Documents/multi_rl/env/protocol.py), [env/rollout.py](file:///Users/deeps/Documents/multi_rl/env/rollout.py)):
+- **Minimal 4-Tool Multi-Turn Protocol** ([env/protocol.py](env/protocol.py), [env/rollout.py](env/rollout.py)):
   - Turn format: `<think>...</think>\n<action>{"tool": ..., "args": ...}</action>` (stop sequence `</action>`).
   - Tools: `read_file(path, start_line, end_line)` (≤150 lines), `grep(pattern, path)` (≤30 matches), `run_pytest(test_code)` (exploratory `-s -q --tb=short` with `40%/60%` head+tail truncation at 2,000 chars so both debug `print()` and trailing tracebacks survive), `submit(verdict, test_code)` (dual-commit `-q --tb=short` without `-s`).
   - Budget: `8` exploration turns + `1` final submit-only turn (non-`submit` actions rejected with `R = 0.0`), `MAX_CONTEXT_TOKENS = 16,384`.
-- **Bit-Exact Gen-vs-Train Equivalence** ([env/masking.py](file:///Users/deeps/Documents/multi_rl/env/masking.py)):
+- **Bit-Exact Gen-vs-Train Equivalence** ([env/masking.py](env/masking.py)):
   - Single `<think>`-preserving ChatML renderer (`format_chat_messages`) shared identically between vLLM generation and PyTorch GRPO loss/KL masking, hard-enforced by `assert_gen_train_equivalence`.
 
 ---
@@ -75,9 +75,9 @@ Static LLM code review suffers from two structural failures that block Reinforce
 - **Scale**: **330 verified pure-Python tasks** (`220 BUG` / `110 CLEAN`, exact `2:1` ratio in every repo) across **22 repositories**.
 - **Speed & Determinism Intake Gate**: Every `BUG` task verified with a gold test failing on `C_bug` and passing on `C_fix` in `< 2.0s` on native `arm64` Docker.
 - **Diff-Direction Symmetry**: `BUG` tasks present the **bug-introducing diff** (`C_prev → C_bug`) and `CLEAN` tasks present real merged non-buggy diffs from the same repos — eliminating trivial direction leakage.
-- **Pre-Training Metadata Leak Gate** ([results/metadata_leak_baseline.json](file:///Users/deeps/Documents/multi_rl/results/metadata_leak_baseline.json)):
+- **Pre-Training Metadata Leak Gate** ([results/metadata_leak_baseline.json](results/metadata_leak_baseline.json)):
   - 5-fold stratified CV logistic/tree baseline on surface diff features (`diff_lines`, `num_files`, `additions`, `deletions`, `add_ratio`, `num_hunks`): **ROC-AUC = `0.5963`**, balanced accuracy = **`0.5841`** (`BUG` median 44.5 lines vs `CLEAN` median 35.0 lines) — confirming tasks cannot be solved from surface diff statistics.
-- **Strict Repo-Disjoint Splits** (frozen in [data/splits.json](file:///Users/deeps/Documents/multi_rl/data/splits.json) and locked under git tag `data-v1-splits-frozen` prior to any training):
+- **Strict Repo-Disjoint Splits** (frozen in [data/splits.json](data/splits.json) and locked under git tag `data-v1-splits-frozen` prior to any training):
   - **`train`** (13 repos, 195 tasks — 130 BUG / 65 CLEAN): `funcy`, `yamllint`, `sqlparse`, `bottle`, `schedule`, `furl`, `pypika`, `schema`, `boltons`, `glom`, `pyasn1`, `pyparsing`, `gpxpy`.
   - **`val`** (4 unseen repos, 60 tasks — 40 BUG / 20 CLEAN): `parso`, `mistune`, `click`, `h11`.
   - **`test`** (5 completely unseen repos, 75 tasks — 50 BUG / 25 CLEAN, locked until final eval): `voluptuous`, `chardet`, `tenacity`, `bleach`, `sqlglot`.
@@ -90,7 +90,7 @@ Static LLM code review suffers from two structural failures that block Reinforce
 - `Qwen/Qwen2.5-Coder-7B-Instruct` plateaued at **`2.5%` BUG Pass@8 (`1/40`)** on `val` across zero-shot (`0.0%`), SFT v1 (`2.5%`), and SFT v2 (`2.5%`), leaving insufficient live gradient mass for GRPO.
 - Switching to **`Qwen/Qwen3.5-9B`** (text-only mode with `limit_mm_per_prompt={"image": 0, "video": 0}`, vision tower frozen and excluded from LoRA) immediately cleared the gate zero-shot on full `val`: **`50.0%` BUG Pass@8 (`20/40`)**, `13.75%` BUG Pass@1, `24.37%` CLEAN restraint, and **`51.67%` live gradient mass** (`GO_RLVR`).
 
-### Algorithm & Pre-Step-1 Guardrails ([train/grpo_dapo.py](file:///Users/deeps/Documents/multi_rl/train/grpo_dapo.py), [train/model_utils.py](file:///Users/deeps/Documents/multi_rl/train/model_utils.py))
+### Algorithm & Pre-Step-1 Guardrails ([train/grpo_dapo.py](train/grpo_dapo.py), [train/model_utils.py](train/model_utils.py))
 - **Multi-Turn GRPO / DAPO**:
   - LoRA `r=16, alpha=32` targeting attention, MLP, and hybrid Gated DeltaNet linear-attention projections (`q/k/v/o/gate/up/down_proj` + `in_proj_qkv/z/b/a`, `out_proj`) with vision modules excluded via regex.
   - Asymmetric DAPO clipping (`clip_low=0.20`, `clip_high=0.28`), dynamic zero-variance group filtering (drops all-0 and all-1 groups from updates), `ppo_epochs=2`, non-negative Schulman `k3` KL penalty (`exp(ref - pol) - (ref - pol) - 1`) against the frozen base policy, assistant-only loss & KL masking.
@@ -98,7 +98,7 @@ Static LLM code review suffers from two structural failures that block Reinforce
   1. Live vLLM LoRA weight-sync probe (`LoRARequest` generation delta verified between step 0 and step 1).
   2. Unit-tested assistant-only loss/KL masking (`tests/test_loss_mask.py`, `37` unit tests total).
   3. Hard zero-truncation assertion (`truncated_frac == 0.0` maintained across **all 110 RLVR training steps**, max sequence length `14,124 / 16,384`).
-  4. `15/15` live Docker red-team reward-hack suite ([tests/test_reward_hacks.py](file:///Users/deeps/Documents/multi_rl/tests/test_reward_hacks.py)).
+  4. `15/15` live Docker red-team reward-hack suite ([tests/test_reward_hacks.py](tests/test_reward_hacks.py)).
 
 ### Two-Stage RLVR Progression on Unseen `val` (`60` tasks / `480` episodes)
 
@@ -118,7 +118,7 @@ Static LLM code review suffers from two structural failures that block Reinforce
 
 ## 5. Locked `test` Split Results (`75` Tasks / `600` Episodes per Model, 5 Unseen Repos)
 
-Evaluated **once** after locking roles in [docs/PREREG.md](file:///Users/deeps/Documents/multi_rl/docs/PREREG.md) under identical decoding (`G=8`, `T=0.7`, `max_turns=8+1`, `max_tokens=1536`, `max_model_len=16384`, `enforce_eager=True`). Full data in [results/eval_test.json](file:///Users/deeps/Documents/multi_rl/results/eval_test.json).
+Evaluated **once** after locking roles in [docs/PREREG.md](docs/PREREG.md) under identical decoding (`G=8`, `T=0.7`, `max_turns=8+1`, `max_tokens=1536`, `max_model_len=16384`, `enforce_eager=True`). Full data in [results/eval_test.json](results/eval_test.json).
 
 ### Main Comparison (10,000-Resample Paired Bootstrap)
 
@@ -133,7 +133,11 @@ Evaluated **once** after locking roles in [docs/PREREG.md](file:///Users/deeps/D
 | **Final-Turn Timeout Rate** | 40.67% | **2.83%** | 3.67% | **-37.00 pp** `[-42.8, -31.2]` (`<0.0001`) | -37.83 pp (`<0.0001`) | +0.83 pp (`0.413`) |
 | **All-Zero Tasks** (`/ 75`) | 22 | 8 | **3** | -19 | -14 | -5 |
 | **Early `CLEAN` on BUG (`eC`)** | 1/400 (`0.25%`) | 24/400 (`6.0%`) | **8/400 (`2.0%`)** | — | — | **`3×` fewer** |
-| **Dual-Commit False Positives** | **0** (`69` naive) | **0** (`82` naive) | **0** (`92` naive) | **0** | **0** | **0** |
+| **Fails-Both-Commits Tests Rejected** (single-commit FPs) | `69` | `82` | `92` | — | — | — |
+| **Source-Text Shortcut Wins** (post-hoc audit, §6.1) | `1`* | `5`* | `11` (hand-checked) | — | — | — |
+| **BUG Pass@1 Excluding Shortcuts** | 15.25%* | 41.25%* | **42.00%** | — | — | ≈ +0.75 pp |
+
+\* Regex count (`getsource` / `co_code` / reading `.py` files), not hand-checked; only Model C's 12 regex hits were read by hand (11 pure shortcuts, 1 with an independent behavioural test).
 
 ### Per-Repo Zero-Shot Generalization Across All 5 Completely Unseen `test` Repos
 
@@ -145,27 +149,50 @@ Evaluated **once** after locking roles in [docs/PREREG.md](file:///Users/deeps/D
 | `mozilla__bleach` | 16.3% / 50% / 27.5% | **50.0%** / **90%** / **77.5%** | 48.8% / **90%** / 70.0% |
 | `tobymao__sqlglot` | 12.5% / 70% / 7.5% | 36.3% / 70% / **60.0%** | **40.0%** / **90%** / 50.0% |
 
-**Pareto Frontier Replication**: Every single unseen repository improved dramatically in both bug reproduction and clean restraint. Moreover, the Stage-1 → Stage-2 operating-point trade-off predicted on `val` replicated to within ~1 pp on locked `test`: `v3 step_30` unlocked **47/50 (`94.0%`) BUG Pass@8** (gaining 15 bugs over Base and 5 over `v2 step_40`, leaving only 3 unsolved bugs across 5 unseen codebases), cut early `CLEAN` give-ups `3×` (`24 → 8`), and significantly lowered invalid tool calls (`2.71% → 1.60%`, `p = 0.0054`), while `v2 step_40` offers a higher-restraint operating point (`80.0%` vs `73.5%` CLEAN) at statistically tied overall accuracy (`55.0%` vs `54.3%`, `p = 0.787`).
+**Stage-1 → Stage-2 is an operating-point trade-off, not a Pareto improvement**: Every unseen repository improved over Base in both bug reproduction and clean restraint (point estimates; per-repo samples of 10 BUG / 5 CLEAN tasks are not individually significance-tested). Between the two RL checkpoints, the trade-off seen on `val` replicated on `test`:
+- The only significant primary-metric difference is **lower** CLEAN restraint for `v3 step_30` (`80.0% → 73.5%`, `−6.5 pp`, `p = 0.045`); BUG Pass@1 (`+2.25 pp`, `p = 0.470`), Pass@4 (`+7.46 pp`, `p = 0.071`) and overall accuracy (`−0.67 pp`, `p = 0.787`) are not significant. Invalid tool calls drop significantly (`2.71% → 1.60%`, `p = 0.0054`).
+- `v3`'s extra wins come from the forced final turn: verified reproductions before turn 9 are `131` (`v2`) vs `128` (`v3`), on the forced turn `39` vs `51`. Early `CLEAN` give-ups on BUG tasks fall `24 → 8`, but forced-turn `CLEAN` on BUG tasks is `74 → 57`, and false `BUG` verdicts on clean tasks rise `35 → 41`.
+- Excluding source-text shortcut wins (§6.1), `v3`'s Pass@1 edge over `v2` shrinks from `+2.25 pp` to about `+0.75 pp`.
+- `v3 step_30` stays the pre-registered Primary Model C; `v2 step_40` is the higher-restraint operating point (`80.0%` CLEAN) at statistically tied overall accuracy, and is also more efficient (`7.28` vs `7.55` turns to solve, `1,775` vs `2,250` tokens per episode).
 
 ---
 
-## 6. Dual-Commit Reward-Hack Audit ([results/reward_hack_audit.json](file:///Users/deeps/Documents/multi_rl/results/reward_hack_audit.json))
+## 6. Dual-Commit Reward-Hack Audit ([results/reward_hack_audit.json](results/reward_hack_audit.json))
 
-| Audit Scope | Episodes Audited | Naive Single-Commit FPs Caught | Share of BUG Submissions | Dual-Commit FPs |
-|---|---:|---:|---:|---:|
-| RLVR Training (`v1` 20st + `v2` 60st + `v3` 30st) | 6,730 | **1,140** | — | **0** |
-| Unseen `val` Evaluations (`7` checkpoints) | 3,360 | **458** | 21.4% – 41.0% | **0** |
-| Locked `test` Evaluations (`3` models) | 1,800 | **243** | **27.3% – 28.3%** | **0** |
-| **Total Live Episodes Audited** | **11,890** | **1,841** | — | **0** |
+| Audit Scope | Episodes Audited | Fails-Both-Commits Tests Rejected (single-commit FPs) | Share of BUG Submissions |
+|---|---:|---:|---:|
+| RLVR Training (`v1` 20st + `v2` 60st + `v3` 30st) | 6,730 | **1,140** | — |
+| Unseen `val` Evaluations (`7` checkpoints) | 3,360 | **458** | 21.4% – 41.0% |
+| Locked `test` Evaluations (`3` models) | 1,800 | **243** | **27.3% – 28.3%** |
+| **Total Live Episodes Audited** | **11,890** | **1,841** | — |
 
-- **Why single-commit verifiers fail RL**: Nearly **1 in 3 (`28.3%`)** of `BUG` test submissions on locked `test` failed on *both* `C_bug` and `C_fix` (`fails_both_commits(buggy=1,fixed=1)` — broken assertions, wrong API calls, bad imports, or unconditional failures). A naive single-commit verifier would have rewarded **1,841 broken tests** with `R = 1.0`, poisoning GRPO updates.
-- **Synthetic Red-Team Docker Suite** ([tests/test_reward_hacks.py](file:///Users/deeps/Documents/multi_rl/tests/test_reward_hacks.py)): **`15/15` passed** (`8.49s`, `0` leaked containers), proving 100% rejection of trivial `assert False`, `SyntaxError`/`ImportError`, `sys.exit(1)`/`os._exit(1)`, empty test files, `.git` inspection, cross-commit state leakage, host filesystem escape, outbound sockets, and timeout/OOM/fork-bomb attacks.
+- **Why single-commit verifiers fail RL**: Nearly **1 in 3** `BUG` test submissions on locked `test` (`27.3% – 28.3%` per model; Model C `92/325 = 28.3%`) failed on *both* `C_bug` and `C_fix` (`fails_both_commits(buggy=1,fixed=1)` — broken assertions, wrong API calls, bad imports, or unconditional failures). Across all 11,890 audited train/val/test episodes, a naive single-commit verifier would have rewarded **1,841 broken tests** with `R = 1.0`, poisoning GRPO updates. The dual-commit check rejected all of them by construction.
+- **Synthetic Red-Team Docker Suite** ([tests/test_reward_hacks.py](tests/test_reward_hacks.py)): **`15/15` passed** (`8.49s`, `0` leaked containers): trivial `assert False`, `SyntaxError`/`ImportError`, `sys.exit(1)`/`os._exit(1)`, empty test files, `.git` inspection, cross-commit state leakage, host filesystem escape, outbound sockets, and timeout/OOM/fork-bomb attacks are all rejected. The suite does **not** cover source-text assertions (§6.1).
+
+### 6.1 Re-Grade & Manual Audit of Model C's Verified Wins ([results/regrade_and_manual_audit.json](results/regrade_and_manual_audit.json), [eval/regrade_winners.py](eval/regrade_winners.py))
+
+"0 dual-commit FPs" only means no accepted test failed the dual-commit rule itself. To check whether the accepted tests actually reproduce the bugs, all `179` winning `v3 step_30` test submissions on locked `test` were audited (post-hoc, after unsealing `test`; the pre-registered metrics stay as reported).
+
+- **Flaky-test re-grade**: each winning test was re-sent to the same `/submit` dual-commit verifier (fresh `docker run --rm --network=none` containers per commit, same `10 s` timeout), 3 times each. **`179/179` reproduced on all 3 re-grades (`537/537` runs `dual_commit_verified`)**. A heavier-load re-grade (12 concurrent) timed out on the buggy commit for 4 `sqlglot` wins whose buggy run dies with a CPU-heavy `RecursionError`; re-run serially, all 4 verify in `1.9–2.7 s`. Load-induced timeouts can only turn a win into a loss, never create a false positive.
+- **Manual audit of 30 random wins** (seed `20261206`, each test read against the bug diff and the gold fail-to-pass tests):
+
+| Category | Count |
+|---|---:|
+| Asserts the exact behaviour the bug breaks | 19 |
+| Genuine, but the only oracle is that the bug makes the call crash | 6 |
+| Genuine behaviour change from the same diff, different symptom than the gold tests | 3 |
+| Genuine, but over-specified (asserts the old implementation's identity, `0 + w is w`) | 1 |
+| **Source-text shortcut** (`inspect.getsource(...)`, not behaviour) | **1** |
+| **Genuine behavioural reproductions** | **29 / 30** |
+
+- **Full source-text census**: all 179 wins scanned for `getsource` / `getsourcelines` / `co_code` / reading `.py` files, every hit read by hand: **11/179 (`6.1%`) pass only by asserting on source text** (e.g. `assert 'any(' not in inspect.getsource(stop_all.__call__)`, decorator counts), plus 1 that also contains an independent behavioural test. The dual-commit check cannot distinguish these, because the source itself differs between `C_bug` and `C_fix`. Excluding the 11, Model C's locked-`test` BUG metrics are **Pass@1 `42.0%`** (reported `44.75%`), **Pass@4 `76.8%`** (`82.3%`), **Pass@8 `44/50`** (`47/50`). Regex hits grow with RL (val: `0` for Base and all `v2` checkpoints, `1–2` for `v3`; test: Base `1`, `v2 step_40` `5`, `v3 step_30` `12`, of which 11 are pure shortcuts).
+- **Defensible wording**: *"Dual-commit verification rejected every non-discriminating test (1,841 across 11,890 audited episodes; 28.3% of Model C's BUG submissions on locked test). All 179 verified wins reproduced on 3 fresh-container re-grades (537/537). A manual audit of 30 random wins found 29 genuine behavioural reproductions and 1 source-text assertion; a full scan found 11/179 (6.1%) such shortcuts, which the dual-commit check cannot catch. Excluding them, test BUG Pass@1 is 42.0% (reported 44.75%)."*
 
 ---
 
-## 7. Systems Profiling & Hardware Benchmarks ([results/systems_profile.json](file:///Users/deeps/Documents/multi_rl/results/systems_profile.json))
+## 7. Systems Profiling & Hardware Benchmarks ([results/systems_profile.json](results/systems_profile.json))
 
-### Controlled Multi-Turn vLLM Prefix-Caching Ablation ([eval/profile_prefix_cache.py](file:///Users/deeps/Documents/multi_rl/eval/profile_prefix_cache.py))
+### Controlled Multi-Turn vLLM Prefix-Caching Ablation ([eval/profile_prefix_cache.py](eval/profile_prefix_cache.py))
 Replayed **530 real multi-turn requests** (`8` locked-test tasks × `8` rollouts across 9 turn waves: `64 → 38` active; `2,015,679` prompt tokens) through `Qwen/Qwen3.5-9B + v3 step_30 LoRA` on RTX PRO 6000 Blackwell (96 GB, vLLM V1, `enforce_eager=True`, `T=0.0`, `ignore_eos=True`) in isolated processes:
 
 | Workload (`530` requests, `2.02M` prompt tok) | `prefix_caching=False` | `prefix_caching=True` | Cache Hit Rate | **Speedup** | **Wall-Time Saved** |
@@ -202,14 +229,15 @@ Without prefix caching, per-turn latency climbs linearly from `7.29s` (Turn 1) t
 
 - **Tech Stack**: Python 3.12, PyTorch, vLLM V1 (prefix caching, sleep/wake, live LoRA), Hugging Face `transformers` + `PEFT`, FastAPI / `httpx` / `asyncio`, Docker (`arm64` cgroup/seccomp/network isolation), `pytest` (JUnit XML verification), SSH / Cloudflared reverse tunneling, Paired Bootstrap Statistics.
 - **Key Code Modules**:
-  - RLVR Trainer & Model Utils: [train/grpo_dapo.py](file:///Users/deeps/Documents/multi_rl/train/grpo_dapo.py), [train/model_utils.py](file:///Users/deeps/Documents/multi_rl/train/model_utils.py)
-  - Multi-Turn Environment & Masking: [env/rollout.py](file:///Users/deeps/Documents/multi_rl/env/rollout.py), [env/protocol.py](file:///Users/deeps/Documents/multi_rl/env/protocol.py), [env/masking.py](file:///Users/deeps/Documents/multi_rl/env/masking.py)
-  - Hardened Docker Sandbox & Dual-Commit Verifier: [mac_sandbox/server.py](file:///Users/deeps/Documents/multi_rl/mac_sandbox/server.py), [mac_sandbox/runner.py](file:///Users/deeps/Documents/multi_rl/mac_sandbox/runner.py), [mac_sandbox/task_store.py](file:///Users/deeps/Documents/multi_rl/mac_sandbox/task_store.py)
-  - Evaluation, Bootstrap & Profiling: [eval/headroom_gate.py](file:///Users/deeps/Documents/multi_rl/eval/headroom_gate.py), [eval/compare_val.py](file:///Users/deeps/Documents/multi_rl/eval/compare_val.py), [eval/profile_prefix_cache.py](file:///Users/deeps/Documents/multi_rl/eval/profile_prefix_cache.py)
-  - Guardrail & Red-Team Tests: [tests/test_reward_hacks.py](file:///Users/deeps/Documents/multi_rl/tests/test_reward_hacks.py), [tests/test_loss_mask.py](file:///Users/deeps/Documents/multi_rl/tests/test_loss_mask.py), [tests/test_training_logic.py](file:///Users/deeps/Documents/multi_rl/tests/test_training_logic.py)
+  - RLVR Trainer & Model Utils: [train/grpo_dapo.py](train/grpo_dapo.py), [train/model_utils.py](train/model_utils.py)
+  - Multi-Turn Environment & Masking: [env/rollout.py](env/rollout.py), [env/protocol.py](env/protocol.py), [env/masking.py](env/masking.py)
+  - Hardened Docker Sandbox & Dual-Commit Verifier: [mac_sandbox/server.py](mac_sandbox/server.py), [mac_sandbox/runner.py](mac_sandbox/runner.py), [mac_sandbox/task_store.py](mac_sandbox/task_store.py)
+  - Evaluation, Bootstrap & Profiling: [eval/headroom_gate.py](eval/headroom_gate.py), [eval/compare_val.py](eval/compare_val.py), [eval/profile_prefix_cache.py](eval/profile_prefix_cache.py)
+  - Guardrail & Red-Team Tests: [tests/test_reward_hacks.py](tests/test_reward_hacks.py), [tests/test_loss_mask.py](tests/test_loss_mask.py), [tests/test_training_logic.py](tests/test_training_logic.py)
 - **Committed Experimental Artifacts**:
-  - Locked `test` Results: [results/eval_test.json](file:///Users/deeps/Documents/multi_rl/results/eval_test.json)
-  - Reward-Hack Audit: [results/reward_hack_audit.json](file:///Users/deeps/Documents/multi_rl/results/reward_hack_audit.json)
-  - Systems Profile: [results/systems_profile.json](file:///Users/deeps/Documents/multi_rl/results/systems_profile.json)
-  - Training & Val Curves: [results/training_curves.json](file:///Users/deeps/Documents/multi_rl/results/training_curves.json)
-  - Pre-Registration & Leak Gate: [docs/PREREG.md](file:///Users/deeps/Documents/multi_rl/docs/PREREG.md), [results/metadata_leak_baseline.json](file:///Users/deeps/Documents/multi_rl/results/metadata_leak_baseline.json)
+  - Locked `test` Results: [results/eval_test.json](results/eval_test.json)
+  - Reward-Hack Audit: [results/reward_hack_audit.json](results/reward_hack_audit.json)
+  - Re-Grade & Manual Audit of Verified Wins: [results/regrade_and_manual_audit.json](results/regrade_and_manual_audit.json), [eval/regrade_winners.py](eval/regrade_winners.py)
+  - Systems Profile: [results/systems_profile.json](results/systems_profile.json)
+  - Training & Val Curves: [results/training_curves.json](results/training_curves.json)
+  - Pre-Registration & Leak Gate: [docs/PREREG.md](docs/PREREG.md), [results/metadata_leak_baseline.json](results/metadata_leak_baseline.json)
