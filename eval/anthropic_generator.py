@@ -107,6 +107,9 @@ class AnthropicGenerator:
         max_concurrent: int = 16,
         max_retries: int = 8,
         usage_path: Optional[Path] = None,
+        resume_usage: bool = False,
+        outage_retries: int = 5,
+        outage_backoff_s: float = 30.0,
         client: Any = None,
     ) -> None:
         if thinking not in THINKING_MODES:
@@ -120,6 +123,8 @@ class AnthropicGenerator:
         self.thinking = thinking
         self.effort = effort
         self.usage_path = usage_path
+        self.outage_retries = outage_retries
+        self.outage_backoff_s = outage_backoff_s
         self._sem = asyncio.Semaphore(max_concurrent)
         self.usage: Dict[str, Any] = {
             "requests": 0,
@@ -130,7 +135,19 @@ class AnthropicGenerator:
             "stop_reasons": Counter(),
             "refusal_categories": Counter(),
             "thinking_blocks_dropped": 0,
+            "server_errors": 0,
+            "segments": 1,
         }
+        if resume_usage and usage_path is not None and usage_path.exists():
+            # A resumed run keeps accumulating spend from the earlier segment(s), including any partial batch.
+            prev = json.loads(usage_path.read_text(encoding="utf-8"))
+            for k, v in self.usage.items():
+                if isinstance(v, Counter):
+                    v.update(prev.get(k, {}))
+                elif k == "segments":
+                    self.usage[k] = int(prev.get(k, 1)) + 1
+                else:
+                    self.usage[k] = v + int(prev.get(k, 0))
 
     def request_kwargs(self, conversation: List[Dict[str, str]], max_tokens: int) -> Dict[str, Any]:
         system, messages = adapt_for_claude(*split_system(conversation))
@@ -193,8 +210,23 @@ class AnthropicGenerator:
         self.usage_path.write_text(json.dumps(payload, indent=2) + "\n", encoding="utf-8")
 
     async def _one(self, conversation: List[Dict[str, str]], max_tokens: int) -> GenerationResult:
-        async with self._sem:
-            resp = await self.client.messages.create(**self.request_kwargs(conversation, max_tokens))
+        import anthropic
+
+        kwargs = self.request_kwargs(conversation, max_tokens)
+        resp = None
+        # The SDK already retries 5xx/429/connection errors with short backoff; on top of that, wait out
+        # longer server-side outages so one failing request cannot abort a whole 64-episode batch.
+        for attempt in range(self.outage_retries + 1):
+            try:
+                async with self._sem:
+                    resp = await self.client.messages.create(**kwargs)
+                break
+            except (anthropic.InternalServerError, anthropic.APIConnectionError, anthropic.RateLimitError):
+                if attempt == self.outage_retries:
+                    # Persistent server failure: the turn yields no action (counted invalid) and is reported.
+                    self.usage["server_errors"] += 1
+                    return GenerationResult(text="")
+                await asyncio.sleep(self.outage_backoff_s * (attempt + 1))
         self._record(resp)
         text = "".join(b.text for b in resp.content if b.type == "text")
         u = resp.usage

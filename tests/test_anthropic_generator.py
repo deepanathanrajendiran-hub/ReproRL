@@ -88,3 +88,34 @@ def test_adapt_for_claude_drops_visible_think_requests_only() -> None:
     assert new_msgs[:2] == msgs + [{"role": "assistant", "content": "x"}]
     with pytest.raises(ValueError):
         adapt_for_claude("a different system prompt", msgs)
+
+async def test_outage_retry_then_empty_turn_and_usage_resume(tmp_path: Path) -> None:
+    import anthropic
+    import httpx2
+
+    req = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+    err = anthropic.InternalServerError("boom", response=httpx2.Response(500, request=req), body=None)
+
+    class _Flaky:
+        def __init__(self, fails: int) -> None:
+            self.fails, self.calls = fails, 0
+
+        async def create(self, **kwargs):
+            self.calls += 1
+            if self.calls <= self.fails:
+                raise err
+            return _resp('<action>{"name": "grep", "args": {"pattern": "x", "path": "."}}')
+
+    usage = tmp_path / "u.json"
+    flaky = SimpleNamespace(messages=_Flaky(fails=2))
+    gen = AnthropicGenerator(model="claude-sonnet-5-5", client=flaky, usage_path=usage, outage_retries=3, outage_backoff_s=0)
+    (ok,) = await gen.generate_batch([_turn0()])
+    assert flaky.messages.calls == 3 and ok.text.endswith("</action>") and gen.usage["server_errors"] == 0
+
+    dead = SimpleNamespace(messages=_Flaky(fails=99))
+    gen2 = AnthropicGenerator(model="claude-sonnet-5-5", client=dead, usage_path=usage, resume_usage=True, outage_retries=2, outage_backoff_s=0)
+    (empty,) = await gen2.generate_batch([_turn0()])
+    saved = json.loads(usage.read_text())
+    assert empty.text == "" and dead.messages.calls == 3
+    # The resumed segment keeps the first segment's request and token counts.
+    assert saved["requests"] == 1 and saved["server_errors"] == 1 and saved["segments"] == 2 and saved["output_tokens"] == 50

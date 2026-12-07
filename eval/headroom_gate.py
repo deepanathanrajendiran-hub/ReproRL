@@ -167,6 +167,7 @@ def _build_generator(args: argparse.Namespace) -> BatchGenerator:
             effort=args.effort or None,
             max_concurrent=args.max_concurrent,
             usage_path=Path(args.out).with_suffix(".usage.json"),
+            resume_usage=not args.no_resume,
         )
     if args.backend == "openai":
         if not args.llm_base_url:
