@@ -1,0 +1,21 @@
+{
+  "model": "claude-haiku-5-5",
+  "thinking": "adaptive",
+  "effort": "medium",
+  "temperature": "api_default (not settable)",
+  "requests": 2192,
+  "input_tokens": 8768,
+  "cache_creation_input_tokens": 1885167,
+  "cache_read_input_tokens": 6051678,
+  "output_tokens": 1617100,
+  "stop_reasons": {
+    "stop_sequence": 2032,
+    "max_tokens": 119,
+    "end_turn": 41
+  },
+  "refusal_categories": {},
+  "thinking_blocks_dropped": 2092,
+  "server_errors": 0,
+  "segments": 1,
+  "estimated_cost_usd": 1.105589
+}

@@ -1,0 +1,24 @@
+{
+  "model": "claude-sonnet-5-5",
+  "thinking": "adaptive",
+  "effort": "medium",
+  "temperature": "api_default (not settable)",
+  "requests": 2259,
+  "input_tokens": 9036,
+  "cache_creation_input_tokens": 2256595,
+  "cache_read_input_tokens": 5835191,
+  "output_tokens": 646796,
+  "stop_reasons": {
+    "stop_sequence": 2058,
+    "refusal": 22,
+    "end_turn": 166,
+    "max_tokens": 13
+  },
+  "refusal_categories": {
+    "reasoning_extraction": 22
+  },
+  "thinking_blocks_dropped": 573,
+  "server_errors": 0,
+  "segments": 2,
+  "estimated_cost_usd": 12.711039
+}

@@ -1,0 +1,73 @@
+{
+  "config": {
+    "split": "test",
+    "model": "claude-haiku-5-5",
+    "lora_path": null,
+    "group_size": 8,
+    "max_turns": 8,
+    "temperature": 0.7,
+    "max_tokens": 1536,
+    "enable_prefix_caching": true
+  },
+  "summary": {
+    "n_tasks": 75,
+    "n_bug_tasks": 50,
+    "n_clean_tasks": 25,
+    "n_episodes": 600,
+    "bug_metrics": {
+      "pass@1": 0.8225,
+      "pass@4": 0.956,
+      "pass@8": 0.98
+    },
+    "clean_restraint_acc": 0.84,
+    "live_gradient_mass_frac": 0.3333,
+    "bug_live_gradient_mass_frac": 0.4,
+    "all_zero_tasks": 2,
+    "all_one_tasks": 48,
+    "invalid_tool_rate": 0.073,
+    "avg_turns_to_solve": 3.56,
+    "prefix_cache_hit_rate": 0.7616,
+    "naive_single_commit_false_positives": 62,
+    "dual_commit_false_positives": 0,
+    "per_repo": {
+      "alecthomas__voluptuous.a7a55f83": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.8125,
+        "bug_pass@8": 1.0,
+        "clean_restraint": 0.975
+      },
+      "chardet__chardet.9630f238": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.8375,
+        "bug_pass@8": 0.9,
+        "clean_restraint": 0.85
+      },
+      "jd__tenacity.0d40e76f": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.9,
+        "bug_pass@8": 1.0,
+        "clean_restraint": 0.875
+      },
+      "mozilla__bleach.73871d76": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.7625,
+        "bug_pass@8": 1.0,
+        "clean_restraint": 0.675
+      },
+      "tobymao__sqlglot.036601ba": {
+        "n_bug_tasks": 10,
+        "bug_pass@1": 0.8,
+        "bug_pass@8": 1.0,
+        "clean_restraint": 0.825
+      }
+    },
+    "gate_decision": "CHECK_DIFFICULTY_OR_SFT",
+    "timing": {
+      "wall_s": 1216.83,
+      "gen_s": 812.93,
+      "tool_s": 275.12,
+      "verify_s": 128.61
+    },
+    "avg_completion_tokens_per_episode": 2695.2
+  }
+}

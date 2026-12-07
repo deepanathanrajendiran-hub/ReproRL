@@ -1,0 +1,174 @@
+{
+  "baseline_path": "results/eval_test_v3_step30.episodes.jsonl",
+  "candidate_path": "results/eval_test_sonnet55.episodes.jsonl",
+  "n_common_tasks": 75,
+  "n_bug_tasks": 50,
+  "n_clean_tasks": 25,
+  "n_resamples": 10000,
+  "paired_metrics": {
+    "bug_pass@1": {
+      "baseline": 0.4475,
+      "candidate": 0.9375,
+      "delta": 0.49,
+      "ci95_low": 0.4125,
+      "ci95_high": 0.5675,
+      "p_boot_two_sided": 0.0
+    },
+    "bug_pass@4": {
+      "baseline": 0.8231,
+      "candidate": 0.9894,
+      "delta": 0.1663,
+      "ci95_low": 0.1003,
+      "ci95_high": 0.2426,
+      "p_boot_two_sided": 0.0
+    },
+    "bug_pass@8": {
+      "baseline": 0.94,
+      "candidate": 1.0,
+      "delta": 0.06,
+      "ci95_low": 0.0,
+      "ci95_high": 0.14,
+      "p_boot_two_sided": 0.0872
+    },
+    "clean_restraint": {
+      "baseline": 0.735,
+      "candidate": 0.845,
+      "delta": 0.11,
+      "ci95_low": 0.005,
+      "ci95_high": 0.21,
+      "p_boot_two_sided": 0.0486
+    },
+    "overall_reward": {
+      "baseline": 0.5433,
+      "candidate": 0.9067,
+      "delta": 0.3633,
+      "ci95_low": 0.2883,
+      "ci95_high": 0.4383,
+      "p_boot_two_sided": 0.0
+    },
+    "invalid_tool_rate": {
+      "baseline": 0.016,
+      "candidate": 0.0818,
+      "delta": 0.0657,
+      "ci95_low": 0.044,
+      "ci95_high": 0.0882,
+      "p_boot_two_sided": 0.0
+    },
+    "final_turn_not_submit_rate": {
+      "baseline": 0.0367,
+      "candidate": 0.005,
+      "delta": -0.0317,
+      "ci95_low": -0.05,
+      "ci95_high": -0.015,
+      "p_boot_two_sided": 0.0
+    }
+  },
+  "bug_pass8_tasks": {
+    "baseline_solved": 47,
+    "candidate_solved": 50,
+    "gained_tasks": [
+      "bug__jd__tenacity.0d40e76f.lm_rewrite__d09ethos",
+      "bug__mozilla__bleach.73871d76.lm_rewrite__7cli97ru",
+      "bug__tobymao__sqlglot.036601ba.lm_rewrite__839odpa6"
+    ],
+    "lost_tasks": []
+  },
+  "verdict_counts": {
+    "baseline_bug": {
+      "BUG": 325,
+      "CLEAN": 65,
+      "TIMEOUT": 10
+    },
+    "candidate_bug": {
+      "BUG": 398,
+      "CLEAN": 1,
+      "TIMEOUT": 1
+    },
+    "baseline_clean": {
+      "CLEAN": 147,
+      "BUG": 41,
+      "TIMEOUT": 12
+    },
+    "candidate_clean": {
+      "CLEAN": 169,
+      "BUG": 29,
+      "TIMEOUT": 2
+    }
+  },
+  "naive_single_commit_fp": {
+    "baseline": 92,
+    "candidate": 23
+  },
+  "per_repo": {
+    "alecthomas__voluptuous.a7a55f83": {
+      "bug_pass@1": [
+        0.35,
+        1.0
+      ],
+      "bug_pass@8": [
+        1.0,
+        1.0
+      ],
+      "clean_restraint": [
+        0.95,
+        1.0
+      ]
+    },
+    "chardet__chardet.9630f238": {
+      "bug_pass@1": [
+        0.4625,
+        0.95
+      ],
+      "bug_pass@8": [
+        1.0,
+        1.0
+      ],
+      "clean_restraint": [
+        0.75,
+        0.8
+      ]
+    },
+    "jd__tenacity.0d40e76f": {
+      "bug_pass@1": [
+        0.5375,
+        0.9375
+      ],
+      "bug_pass@8": [
+        0.9,
+        1.0
+      ],
+      "clean_restraint": [
+        0.775,
+        0.8
+      ]
+    },
+    "mozilla__bleach.73871d76": {
+      "bug_pass@1": [
+        0.4875,
+        0.95
+      ],
+      "bug_pass@8": [
+        0.9,
+        1.0
+      ],
+      "clean_restraint": [
+        0.7,
+        0.925
+      ]
+    },
+    "tobymao__sqlglot.036601ba": {
+      "bug_pass@1": [
+        0.4,
+        0.85
+      ],
+      "bug_pass@8": [
+        0.9,
+        1.0
+      ],
+      "clean_restraint": [
+        0.5,
+        0.7
+      ]
+    }
+  }
+}
